@@ -3,7 +3,7 @@ const player=$("#audioPlayer"), files=[];
 function iconMarkup(name,extraClass="ui-icon"){return '<svg class="'+extraClass+'" aria-hidden="true" focusable="false"><use href="#i-'+name+'"></use></svg>';}
 
 let currentFile=null, objectUrl=null, lang="ar", musicEngineReady=false;
-const tracks=[];let sharedTrackAudioContext=null,multiTime=0,multiPlaying=false,multiFrame=0,lastMultiTick=0,multiClockAnchor=0;
+const tracks=[];let timelineMarkers=[];let sharedTrackAudioContext=null,multiTime=0,multiPlaying=false,multiFrame=0,lastMultiTick=0,multiClockAnchor=0;
 let audioEngineInitError="",audioEngineStateHandler=null;
 function ensureAudioEngine(){
  const AC=window.AudioContext||window.webkitAudioContext;
@@ -454,6 +454,35 @@ async function renderProjectMix(){
 }
 $("#renderProjectMixBtn")?.addEventListener("click",renderProjectMix);
 
+
+/* Phase 23 — persistent timeline markers and cue export */
+function renderTimelineMarkers(){
+ const host=$("#timelineMarkersList");if(!host)return;host.innerHTML="";
+ if(!timelineMarkers.length){const empty=document.createElement("span");empty.className="muted";empty.textContent=lang==="ar"?"لا توجد علامات في المشروع.":"No markers in this project.";host.append(empty);return;}
+ timelineMarkers.slice().sort((a,b)=>a.time-b.time).forEach(marker=>{
+  const row=document.createElement("div");row.className="timeline-marker-chip";
+  const jump=document.createElement("button");jump.type="button";jump.className="timeline-marker-jump";jump.textContent=(marker.name||"Marker")+" · "+formatTime(marker.time);jump.onclick=()=>{multiTime=marker.time;if($("#multiSeek"))$("#multiSeek").value=maxTimeline()?Math.round(multiTime/maxTimeline()*1000):0;if($("#multiClock"))$("#multiClock").textContent=formatTime(multiTime);if($("#multiClockTop"))$("#multiClockTop").textContent=formatTime(multiTime);if(multiPlaying){tracks.forEach(t=>{const local=multiTime-t.start;if(local>=0&&local<trackDuration(t))t.audio.currentTime=t.sourceOffset+local*(t.rate||1);});}if($("#timelineMarkerStatus"))$("#timelineMarkerStatus").textContent=(lang==="ar"?"انتقلت إلى ":"Jumped to ")+marker.name;};
+  const remove=document.createElement("button");remove.type="button";remove.className="timeline-marker-remove";remove.textContent="×";remove.title=lang==="ar"?"حذف العلامة":"Delete marker";remove.onclick=()=>{timelineMarkers=timelineMarkers.filter(x=>x.id!==marker.id);renderTimelineMarkers();saveActiveProject();};
+  row.append(jump,remove);host.append(row);
+ });
+}
+async function addTimelineMarker(){
+ await ensureActiveProject();
+ const defaultName=lang==="ar"?"علامة "+(timelineMarkers.length+1):"Marker "+(timelineMarkers.length+1);
+ const name=prompt(lang==="ar"?"اسم العلامة:":"Marker name:",defaultName);if(name===null)return;
+ timelineMarkers.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random(),time:Math.max(0,multiTime),name:name.trim().slice(0,80)||defaultName});
+ timelineMarkers.sort((a,b)=>a.time-b.time);renderTimelineMarkers();await saveActiveProject();
+ if($("#timelineMarkerStatus"))$("#timelineMarkerStatus").textContent=lang==="ar"?"تمت إضافة العلامة وحفظها في المشروع.":"Marker added and saved to the project.";
+}
+function exportTimelineMarkers(){
+ if(!timelineMarkers.length){if($("#timelineMarkerStatus"))$("#timelineMarkerStatus").textContent=lang==="ar"?"أضف علامة واحدة على الأقل أولاً.":"Add at least one marker first.";return;}
+ const quote=v=>'"'+String(v).replace(/"/g,'""')+'"',rows=[["Name","Time (seconds)","Time"],...timelineMarkers.slice().sort((a,b)=>a.time-b.time).map(m=>[m.name,m.time.toFixed(3),formatTime(m.time)])];
+ const csv="\uFEFF"+rows.map(r=>r.map(quote).join(",")).join("\r\n"),blob=new Blob([csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download="SMART-AUDIO-STUDIO-MARKERS.csv";link.click();setTimeout(()=>URL.revokeObjectURL(url),3000);
+}
+$("#addTimelineMarkerBtn")?.addEventListener("click",addTimelineMarker);
+$("#exportTimelineMarkersBtn")?.addEventListener("click",exportTimelineMarkers);
+renderTimelineMarkers();
+
 /* Phase 22 — multitrack stem package export (ZIP / PCM WAV) */
 function zipCrc32(bytes){let crc=0xffffffff;for(let i=0;i<bytes.length;i++){crc^=bytes[i];for(let b=0;b<8;b++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}return (crc^0xffffffff)>>>0;}
 function createStoredZip(entries){
@@ -859,7 +888,8 @@ async function putProject(project){return dbRequest(projectTransaction("readwrit
 async function deleteProjectRecord(id){return dbRequest(projectTransaction("readwrite").delete(id));}
 function projectSnapshot(project){
  project.files=files.map(item=>({id:item.id,name:item.file.name,type:item.file.type||"audio/*",size:item.file.size,lastModified:item.file.lastModified||Date.now(),blob:item.file}));
- project.tracks=tracks.map(track=>({id:track.id,itemId:track.item.id,start:track.start,sourceOffset:track.sourceOffset,clipDuration:track.clipDuration,muted:track.muted,solo:track.solo,volume:track.volume,pan:track.pan,rate:track.rate,fadeIn:track.fadeIn,fadeOut:track.fadeOut,loop:track.loop,effects:{...track.effects}}));
+ project.tracks=tracks.map(track=>({id:track.id,itemId:track.item.id,start:track.start,sourceOffset:track.sourceOffset,clipDuration:track.clipDuration,muted:track.muted,solo:track.solo,volume:track.volume,pan:track.pan,rate:track.rate,fadeIn:track.fadeIn,fadeOut:track.fadeOut,loop:track.loop,automation:{gain:(track.automation?.gain||[]).map(p=>({...p})),pan:(track.automation?.pan||[]).map(p=>({...p}))},effects:{...track.effects}}));
+ project.markers=timelineMarkers.map(marker=>({...marker}));
  project.updatedAt=Date.now();
  return project;
 }
@@ -917,7 +947,7 @@ async function createProject(){
  if(name===null)return;
  await saveActiveProject();
  const now=Date.now();
- const project={id:crypto.randomUUID?crypto.randomUUID():String(now)+Math.random(),name:name.trim()||words[lang].projectUntitled,createdAt:now,updatedAt:now,files:[],tracks:[]};
+ const project={id:crypto.randomUUID?crypto.randomUUID():String(now)+Math.random(),name:name.trim()||words[lang].projectUntitled,createdAt:now,updatedAt:now,files:[],tracks:[],markers:[]};
  await putProject(project);await openProject(project.id);
 }
 async function renameProject(id){
@@ -934,7 +964,7 @@ async function removeProject(id){
  renderProjects();renderLibraryFiles();
 }
 function clearWorkspaceFiles(){
- projectLoading=true;stopMulti();player.pause();player.removeAttribute("src");currentFile=null;objectUrl=null;
+ projectLoading=true;timelineMarkers=[];renderTimelineMarkers();stopMulti();player.pause();player.removeAttribute("src");currentFile=null;objectUrl=null;
  [...tracks].forEach(track=>{track.audio.pause();track.audio.src="";});tracks.splice(0,tracks.length);
  files.forEach(item=>{if(item.url)URL.revokeObjectURL(item.url);});files.splice(0,files.length);
  $("#trackName").textContent=words[lang].noTrack;$("#waveCanvas").hidden=true;$("#waveEmpty").hidden=false;
@@ -945,7 +975,7 @@ async function openProject(id){
  if(id===activeProjectId){navigate("editor");return;}
  await saveActiveProject();
  const project=await getProject(id);if(!project)return;
- clearWorkspaceFiles();projectLoading=true;activeProjectId=id;
+ clearWorkspaceFiles();projectLoading=true;timelineMarkers=Array.isArray(project.markers)?project.markers.map(m=>({id:String(m.id),time:Math.max(0,Number(m.time)||0),name:String(m.name||"Marker").slice(0,80)})):[];activeProjectId=id;
  try{localStorage.setItem("sas-active-project",id);}catch(error){}
  const restored=[];
  for(const saved of (project.files||[])){
