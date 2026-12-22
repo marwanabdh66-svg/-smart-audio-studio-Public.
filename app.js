@@ -392,6 +392,16 @@ bindPitchCanvas();
 
 
 
+
+/* Phase 22 — PCM 16/24-bit mastering export */
+function encodeWavWithDepth(buffer,bitDepth=24){
+ const depth=bitDepth===16?16:24,channels=buffer.numberOfChannels,samples=buffer.length,bytesPerSample=depth/8,dataBytes=samples*channels*bytesPerSample,view=new DataView(new ArrayBuffer(44+dataBytes));
+ const write=(offset,value)=>{for(let i=0;i<value.length;i++)view.setUint8(offset+i,value.charCodeAt(i));};
+ write(0,"RIFF");view.setUint32(4,view.byteLength-8,true);write(8,"WAVE");write(12,"fmt ");view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,channels,true);view.setUint32(24,buffer.sampleRate,true);view.setUint32(28,buffer.sampleRate*channels*bytesPerSample,true);view.setUint16(32,channels*bytesPerSample,true);view.setUint16(34,depth,true);write(36,"data");view.setUint32(40,dataBytes,true);
+ let p=44;for(let i=0;i<samples;i++)for(let ch=0;ch<channels;ch++){const v=Math.max(-1,Math.min(1,buffer.getChannelData(ch)[i]));if(depth===16){view.setInt16(p,v<0?v*32768:v*32767,true);p+=2;}else{let n=Math.round(v<0?v*8388608:v*8388607);if(n<0)n+=16777216;view.setUint8(p,n&255);view.setUint8(p+1,(n>>8)&255);view.setUint8(p+2,(n>>16)&255);p+=3;}}
+ return new Blob([view],{type:"audio/wav"});
+}
+
 /* Phase 21 — offline timeline rendering */
 async function renderProjectMix(){
  const button=$("#renderProjectMixBtn"),status=$("#renderProjectMixStatus");
@@ -415,6 +425,10 @@ async function renderProjectMix(){
   const sampleRate=44100,total=Math.ceil(duration*sampleRate),Offline=window.OfflineAudioContext||window.webkitOfflineAudioContext;
   if(!Offline)throw new Error("OfflineAudioContext unavailable");
   const context=new Offline(2,total,sampleRate);
+  const masterOut=context.createGain();masterOut.gain.value=1;
+  const useLimiter=$("#renderLimiter")?.checked===true;
+  let masterCompressor=null;
+  if(useLimiter&&context.createDynamicsCompressor){masterCompressor=context.createDynamicsCompressor();masterCompressor.threshold.value=-1;masterCompressor.knee.value=0;masterCompressor.ratio.value=20;masterCompressor.attack.value=.003;masterCompressor.release.value=.12;masterOut.connect(masterCompressor);masterCompressor.connect(context.destination);}else masterOut.connect(context.destination);
   for(const t of active){
    const buffer=decoded.get(t.item.id),source=context.createBufferSource();source.buffer=buffer;source.playbackRate.value=t.rate||1;
    const gain=context.createGain(),pan=context.createStereoPanner?context.createStereoPanner():null;
@@ -426,13 +440,15 @@ async function renderProjectMix(){
    if(t.fadeIn>0){gain.gain.setValueAtTime(0,t.start);gain.gain.linearRampToValueAtTime(gainAt,Math.min(end,t.start+t.fadeIn));}
    if(t.fadeOut>0){const fadeStart=Math.max(t.start,end-t.fadeOut);gain.gain.setValueAtTime(automationAt(automation.gain,fadeStart,t.volume),fadeStart);gain.gain.linearRampToValueAtTime(0,end);}
    if(pan){pan.pan.setValueAtTime(automationValues(t,t.start).pan,t.start);(automation.pan||[]).filter(p=>p.time>t.start&&p.time<end).sort((x,y)=>x.time-y.time).forEach(p=>pan.pan.linearRampToValueAtTime(Math.max(-1,Math.min(1,p.value)),p.time));}
-   source.connect(gain);if(pan){gain.connect(pan);pan.connect(context.destination);}else gain.connect(context.destination);
+   source.connect(gain);if(pan){gain.connect(pan);pan.connect(masterOut);}else gain.connect(masterOut);
    source.start(t.start,t.sourceOffset,sourceDuration);
   }
-  const rendered=await context.startRendering(),blob=encodeWav(rendered),file=new File([blob],"SMART-AUDIO-STUDIO-mix.wav",{type:"audio/wav"});
+  const rendered=await context.startRendering();
+  if($("#renderNormalize")?.checked){let peak=0;for(let ch=0;ch<rendered.numberOfChannels;ch++){const data=rendered.getChannelData(ch);for(let i=0;i<data.length;i++)peak=Math.max(peak,Math.abs(data[i]));}if(peak>0){const target=Math.pow(10,-1/20),gain=target/peak;for(let ch=0;ch<rendered.numberOfChannels;ch++){const data=rendered.getChannelData(ch);for(let i=0;i<data.length;i++)data[i]*=gain;}}}
+  const depth=Number($("#renderBitDepth")?.value||16),blob=encodeWavWithDepth(rendered,depth),file=new File([blob],"SMART-AUDIO-STUDIO-master.wav",{type:"audio/wav"});
   const url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download=file.name;link.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
   await addFile(file);
-  if(status)status.textContent=lang==="ar"?"اكتمل رندر المشروع إلى WAV ستيريو 16-bit / 44.1 kHz، وتم تنزيله وإضافته للمشروع.":"Project rendered to stereo 16-bit / 44.1 kHz WAV, downloaded and added to the project.";
+  if(status)status.textContent=lang==="ar"?"اكتمل رندر المشروع إلى WAV ستيريو 16/24-bit / 44.1 kHz، وتم تنزيله وإضافته للمشروع.":"Project rendered to stereo 16-bit / 44.1 kHz WAV, downloaded and added to the project.";
  }catch(error){console.error("Offline render failed",error);if(status)status.textContent=(lang==="ar"?"تعذر رندر المشروع: ":"Project render failed: ")+(error.message||String(error));}
  finally{if(button)button.disabled=false;}
 }
