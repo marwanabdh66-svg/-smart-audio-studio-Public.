@@ -548,6 +548,7 @@ window.addEventListener("pagehide",()=>{saveActiveProject();});
   state.low.connect(state.echo);state.echo.connect(state.echoGain);state.echoGain.connect(state.volume);
   if(state.pan){state.volume.connect(state.pan);state.pan.connect(masterGain);}else state.volume.connect(masterGain);
   state.volume.gain.value=Number(byId("djVolume"+key).value);
+  deckNodes[key]=state;updateCrossfader();
   state.source.onended=()=>{byId("djPlay"+key).textContent="▶";byId("djState"+key).textContent="ENDED";};
  }
  function setDeckFile(key,file){
