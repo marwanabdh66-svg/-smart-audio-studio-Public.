@@ -18,6 +18,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: smart-audio-android-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   APP_NAME: SMART AUDIO STUDIO
 
