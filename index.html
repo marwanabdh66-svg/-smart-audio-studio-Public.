@@ -216,6 +216,10 @@
 <section class="panel automation-panel"><div class="mixer-panel-head"><div><span class="eyebrow">AUTOMATION / 20</span><h2>أتمتة مستوى الصوت والتوزيع</h2><p>حرّك مؤشر التشغيل، اضبط مستوى المسار وPan، ثم سجّل نقاطاً زمنية. تُحفظ النقاط ضمن المشروع ويمكن التراجع عنها.</p></div><span class="spectrum-tag">GAIN · PAN</span></div>
 <div class="automation-actions"><button class="small-btn" id="recordGainAutomationBtn" type="button">تسجيل نقطة مستوى الصوت</button><button class="small-btn" id="recordPanAutomationBtn" type="button">تسجيل نقطة Pan</button><button class="small-btn danger-btn" id="clearAutomationBtn" type="button">مسح الأتمتة للمسار</button></div>
 <p id="automationStatus" class="mixer-caveat" role="status" aria-live="polite">اختر مساراً من محرر الصوت. نقاط الأتمتة تُسجّل وفق موضع مؤشر التشغيل الحالي.</p></section>
+
+<section class="panel render-panel"><div class="mixer-panel-head"><div><span class="eyebrow">OFFLINE RENDER / 21</span><h2>رندر المشروع متعدد المسارات</h2><p>اجمع المقاطع حسب مواقعها الزمنية مع مستوى الصوت وPan وMute وSolo والتلاشي ونقاط الأتمتة.</p></div><span class="spectrum-tag">WAV</span></div>
+<div class="render-actions"><button class="btn btn-primary" id="renderProjectMixBtn" type="button">رندر وتنزيل المشروع كاملاً</button><span class="muted">ستيريو · 44.1 kHz · 16-bit</span></div>
+<p id="renderProjectMixStatus" class="mixer-caveat" role="status" aria-live="polite">يتم الرندر دون تسجيل خرج السماعات، ويمكنك مواصلة العمل بعد اكتماله.</p></section>
 </section>
   <section class="view" id="view-library">
    <div class="page-head"><div><span class="eyebrow">SOUND LIBRARY / 11</span><h1 data-i18n="library">مكتبة الصوتيات</h1><p data-i18n="librarySub">إدارة ملفاتك الصوتية وتصديرها وحفظ نسخة احتياطية من مشروعك.</p></div><button class="btn btn-primary" data-go="editor"><svg class="ui-icon"><use href="#i-plus"/></svg> <span data-i18n="addFiles">إضافة ملفات</span></button></div>
