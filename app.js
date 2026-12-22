@@ -307,6 +307,88 @@ $("#applySpectralReductionBtn")?.addEventListener("click",applySpectralBandReduc
 bindSpectrogramCanvas();
 window.addEventListener("resize",()=>{if(spectralState.frames.length)drawSpectrogram();});
 
+
+/* Phase 18 — monophonic pitch analysis and scale-alignment correction */
+let pitchState={item:null,notes:[],medianMidi:null,sampleRate:0,duration:0};
+const pitchNoteNames=["C","C♯","D","D♯","E","F","F♯","G","G♯","A","A♯","B"];
+const majorScale=[0,2,4,5,7,9,11],minorScale=[0,2,3,5,7,8,10];
+function midiFrequency(midi){return 440*Math.pow(2,(midi-69)/12);}
+function midiLabel(midi){const n=Math.round(midi);return pitchNoteNames[(n%12+12)%12]+(Math.floor(n/12)-1);}
+function medianNumber(values){if(!values.length)return null;const a=[...values].sort((x,y)=>x-y),m=Math.floor(a.length/2);return a.length%2?a[m]:(a[m-1]+a[m])/2;}
+async function analyzePitchTrack(){
+ const track=selectedTrack();if(!track){setPitchStatus(lang==="ar"?"حدد مساراً صوتياً أولاً.":"Select an audio track first.");return;}
+ const item=track.item;if(item.file.size>30*1024*1024){setPitchStatus(lang==="ar"?"الملف أكبر من حد التحليل الآمن (30 ميغابايت).":"File exceeds the safe analysis limit (30 MB).");return;}
+ try{
+  setPitchStatus(lang==="ar"?"جارٍ اكتشاف النغمات…":"Detecting notes…");
+  const audio=await decodeItem(item),channels=Array.from({length:audio.numberOfChannels},(_,i)=>audio.getChannelData(i)),stride=2,rate=audio.sampleRate/stride,length=Math.floor(audio.length/stride),mono=new Float32Array(length);
+  for(let i=0;i<length;i++){let v=0;for(const ch of channels)v+=ch[i*stride]||0;mono[i]=v/channels.length;}
+  const size=1024,hop=2048,minLag=Math.max(20,Math.floor(rate/500)),maxLag=Math.min(220,Math.floor(rate/55)),count=Math.min(1200,Math.max(0,Math.floor((length-size)/hop)+1)),notes=[];
+  for(let frame=0;frame<count;frame++){
+   const start=frame*hop;let rms=0;for(let i=0;i<size;i++)rms+=mono[start+i]*mono[start+i];rms=Math.sqrt(rms/size);
+   if(rms<.012){notes.push({time:start/rate,midi:null,confidence:0});continue;}
+   const diff=new Float32Array(maxLag+1);
+   for(let tau=minLag;tau<=maxLag;tau++){let sum=0;for(let i=0;i<size-maxLag;i++){const d=mono[start+i]-mono[start+i+tau];sum+=d*d;}diff[tau]=sum;}
+   let running=0,chosen=-1;
+   for(let tau=1;tau<=maxLag;tau++){running+=diff[tau];diff[tau]=running?diff[tau]*tau/running:1;if(tau>=minLag&&diff[tau]<.16){chosen=tau;while(chosen+1<=maxLag&&diff[chosen+1]<diff[chosen])chosen++;break;}}
+   if(chosen<0){let best=1;for(let tau=minLag;tau<=maxLag;tau++)if(diff[tau]<best){best=diff[tau];chosen=tau;}if(best>.28)chosen=-1;}
+   let midi=null,confidence=0;
+   if(chosen>0){const hz=rate/chosen;if(hz>=55&&hz<=500){midi=69+12*Math.log2(hz/440);confidence=Math.max(0,1-diff[chosen]);}}
+   notes.push({time:start/rate,midi,confidence});
+   if(frame%80===0)await new Promise(resolve=>setTimeout(resolve,0));
+  }
+  const valid=notes.filter(n=>n.midi!==null&&n.confidence>.45).map(n=>n.midi);
+  if(!valid.length)throw Error(lang==="ar"?"لم يتم اكتشاف نغمات واضحة. جرّب تسجيلاً منفرداً أو أوضح.":"No stable pitched notes detected. Try a clearer monophonic recording.");
+  pitchState={item,notes,medianMidi:medianNumber(valid),sampleRate:audio.sampleRate,duration:audio.duration};
+  drawPitchTrack();renderPitchSummary();
+  setPitchStatus((lang==="ar"?"اكتمل التحليل · ":"Analysis complete · ")+valid.length+" "+(lang==="ar"?"نغمة موثوقة":"confident frames"));
+ }catch(error){console.error("Pitch analysis failed",error);setPitchStatus((lang==="ar"?"تعذر تحليل النغمة: ":"Pitch analysis failed: ")+(error.message||error));}
+}
+function drawPitchTrack(){
+ const canvas=$("#pitchTrackCanvas");if(!canvas||!pitchState.notes.length)return;
+ const width=Math.max(320,canvas.clientWidth||900),height=220,dpr=Math.min(2,window.devicePixelRatio||1);canvas.width=width*dpr;canvas.height=height*dpr;canvas.style.height=height+"px";
+ const ctx=canvas.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);
+ const valid=pitchState.notes.filter(n=>n.midi!==null);if(!valid.length)return;
+ const low=Math.floor(Math.min(...valid.map(n=>n.midi))-2),high=Math.ceil(Math.max(...valid.map(n=>n.midi))+2),range=Math.max(4,high-low),duration=pitchState.duration;
+ ctx.strokeStyle="rgba(255,255,255,.13)";ctx.fillStyle="rgba(255,255,255,.65)";ctx.font="10px sans-serif";
+ for(let note=low;note<=high;note++){const y=height-(note-low)/range*height;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(width,y);ctx.stroke();if(note%12===0)ctx.fillText(midiLabel(note),5,Math.max(10,y-3));}
+ ctx.strokeStyle="#d9b978";ctx.lineWidth=2;ctx.beginPath();let open=false;
+ pitchState.notes.forEach(n=>{if(n.midi===null){open=false;return;}const x=n.time/duration*width,y=height-(n.midi-low)/range*height;if(!open){ctx.moveTo(x,y);open=true;}else ctx.lineTo(x,y);});ctx.stroke();
+}
+function renderPitchSummary(){
+ const el=$("#pitchSummary");if(!el)return;const midi=pitchState.medianMidi;
+ el.textContent=(lang==="ar"?"النغمة الوسطية المكتشفة: ":"Detected median note: ")+midiLabel(midi)+" · "+midiFrequency(midi).toFixed(1)+" Hz";
+}
+function setPitchStatus(message){const el=$("#pitchStatus");if(el)el.textContent=message;}
+function suggestScaleShift(){
+ if(!pitchState.notes.length)return null;
+ const root=Number($("#pitchRoot")?.value)||0,mode=$("#pitchMode")?.value||"major",scale=mode==="minor"?minorScale:majorScale;
+ const valid=pitchState.notes.filter(n=>n.midi!==null&&n.confidence>.45);if(!valid.length)return null;
+ let best={shift:0,score:-1};
+ for(let shift=-6;shift<=6;shift++){let score=0;for(const n of valid){const pc=((Math.round(n.midi)+shift-root)%12+12)%12;if(scale.includes(pc))score+=n.confidence;}if(score>best.score)best={shift,score};}
+ return {...best,coverage:best.score/valid.reduce((s,n)=>s+n.confidence,0)};
+}
+async function applyScalePitchCorrection(){
+ const item=pitchState.item;if(!item){setPitchStatus(lang==="ar"?"حلّل النغمات أولاً.":"Analyze the pitch first.");return;}
+ const suggestion=suggestScaleShift();if(!suggestion){setPitchStatus(lang==="ar"?"لا توجد بيانات نغمية كافية.":"Not enough pitch data.");return;}
+ const semitones=suggestion.shift;if(!semitones){setPitchStatus(lang==="ar"?"التحليل لا يقترح تغييراً؛ النغمات قريبة بالفعل من السلم المحدد.":"No global shift suggested; detected notes already align closely with the selected scale.");return;}
+ if(suggestion.coverage<.55){setPitchStatus(lang==="ar"?"الثقة في السلم منخفضة؛ لم يتم تطبيق التصحيح. جرّب اختيار سلم آخر أو تسجيلاً أنقى.":"Scale confidence is low; correction was not applied. Try another scale or a cleaner recording.");return;}
+ try{
+  setPitchStatus(lang==="ar"?"جارٍ تطبيق تصحيح عام للطبقة…":"Applying global pitch alignment…");
+  const ff=await getFFmpeg(),token="pitchfix_"+Date.now(),ext=(item.file.name.match(/\.([^.]+)$/)||[])[1]?.toLowerCase()||"audio",input=token+"."+safeMediaName(ext),output=token+".wav";
+  await ff.writeFile(input,new Uint8Array(await item.file.arrayBuffer()));
+  const source=await decodeItem(item),factor=Math.pow(2,semitones/12),newRate=Math.round(source.sampleRate*factor),filter="asetrate="+newRate+",atempo="+(1/factor).toFixed(8)+",aresample="+source.sampleRate;
+  const code=await ff.exec(["-i",input,"-map","0:a:0","-af",filter,"-c:a","pcm_s16le",output]);
+  if(code!==0)throw Error("Pitch correction filter failed: "+code);
+  const data=await ff.readFile(output),blob=new Blob([data],{type:"audio/wav"}),file=new File([blob],item.file.name.replace(/\.[^.]+$/,"")+"-scale-aligned.wav",{type:"audio/wav",lastModified:Date.now()});
+  await ff.deleteFile(input).catch(()=>{});await ff.deleteFile(output).catch(()=>{});await addFile(file);
+  setPitchStatus((lang==="ar"?"أُنشئت نسخة WAV بتصحيح عام مقداره ":"Created a new WAV copy with global pitch shift of ")+(semitones>0?"+":"")+semitones+" "+(lang==="ar"?"نصف نغمة.":"semitones."));
+ }catch(error){console.error("Scale pitch correction failed",error);setPitchStatus((lang==="ar"?"تعذر التصحيح: ":"Correction failed: ")+(error.message||error));}
+}
+function bindPitchCanvas(){const canvas=$("#pitchTrackCanvas");if(!canvas||canvas.dataset.bound)return;canvas.dataset.bound="1";window.addEventListener("resize",()=>{if(pitchState.notes.length)drawPitchTrack();});}
+$("#analyzePitchBtn")?.addEventListener("click",analyzePitchTrack);
+$("#applyScaleCorrectionBtn")?.addEventListener("click",applyScalePitchCorrection);
+bindPitchCanvas();
+
 function setProcessStatus(message){const el=$("#processStatus");if(el)el.textContent=message;}
 function applyFadeSettings(){const t=selectedTrack();if(!t)return;const fi=Number($("#fadeInInput").value)||0,fo=Number($("#fadeOutInput").value)||0,d=trackDuration(t);t.fadeIn=Math.max(0,Math.min(fi,d));t.fadeOut=Math.max(0,Math.min(fo,d));pushHistory();setProcessStatus(lang==="ar"?"تم ضبط التلاشي للمقطع المحدد.":"Fade settings applied to selected clip.");}
 function repeatSelectedClip(){const t=selectedTrack();if(!t)return;const id=crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random();addTrack(t.item,{id,start:t.start+trackDuration(t),sourceOffset:t.sourceOffset,clipDuration:t.clipDuration,volume:t.volume,muted:t.muted,solo:t.solo,pan:t.pan,rate:t.rate,fadeIn:t.fadeIn,fadeOut:t.fadeOut});pushHistory();}
