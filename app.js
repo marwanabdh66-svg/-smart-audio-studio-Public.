@@ -511,7 +511,14 @@ function renderLibraryFiles(){
 /* Phase 13A — browser FFmpeg codec and video demux engine */
 let ffmpegEngine=null,ffmpegLoadPromise=null;
 async function fetchBlobURL(url,mime){
- const response=await fetch(url);if(!response.ok)throw new Error("Could not download conversion engine asset: "+response.status);
+ let response;
+ try{
+  if("caches" in window){
+   const cache=await caches.open("sas-ffmpeg-assets-v1");
+   response=await cache.match(url);
+   if(!response){response=await fetch(url);if(!response.ok)throw new Error("Could not download conversion engine asset: "+response.status);await cache.put(url,response.clone());}
+  }else{response=await fetch(url);if(!response.ok)throw new Error("Could not download conversion engine asset: "+response.status);}
+ }catch(error){if(!response){response=await fetch(url);if(!response.ok)throw error;}}
  return URL.createObjectURL(new Blob([await response.arrayBuffer()],{type:mime}));
 }
 async function getFFmpeg(){
