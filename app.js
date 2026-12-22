@@ -22,12 +22,19 @@ $("#installBtn").addEventListener("click",async()=>{if(!installPrompt)return;ins
 window.addEventListener("appinstalled",()=>{$("#installBtn").hidden=true;installPrompt=null;});
 $("#audioInput").addEventListener("change",e=>{[...e.target.files].forEach(addFile);e.target.value="";});
 $("#chooseFile").addEventListener("click",()=>$("#audioInput").click());
-function addFile(file){
+async function addFile(file){
  if(!file.type.startsWith("audio/"))return;
- const url=URL.createObjectURL(file);
- const item={file,url,id:crypto.randomUUID?.()||String(Date.now()+Math.random()),peaks:null,waveState:"loading"};
- files.push(item);renderFiles();loadFile(item);addTrack(item);if(typeof saveActiveProject==="function")saveActiveProject();
- analyzeWaveform(item);
+ try{
+  await ensureActiveProject();
+  const url=URL.createObjectURL(file);
+  const item={file,url,id:crypto.randomUUID?.()||String(Date.now())+Math.random(),peaks:null,waveState:"loading"};
+  files.push(item);renderFiles();loadFile(item);addTrack(item);
+  await saveActiveProject();
+  analyzeWaveform(item);
+ }catch(error){
+  console.error("Audio import failed",error);
+  alert(lang==="ar"?"تعذّر حفظ الملف في المشروع. تحقق من مساحة التخزين ثم حاول مجدداً.":"Could not save this file to the project. Check available storage and try again.");
+ }
 }
 function loadFile(item){
  currentFile=item;objectUrl=item.url;player.src=item.url;
@@ -99,9 +106,10 @@ function renderTracks(){
  $("#multiStatus").textContent=tracks.length?tracks.length+" "+(lang==="ar"?"مسار":"tracks"):words[lang].multiReady;
 }
 function removeTrack(track){
- track.audio.pause();const i=tracks.indexOf(track);if(i>=0)tracks.splice(i,1);
+ track.audio.pause();track.audio.removeAttribute("src");track.audio.load();
+ const i=tracks.indexOf(track);if(i>=0)tracks.splice(i,1);
  const fi=files.indexOf(track.item);if(fi>=0)files.splice(fi,1);
- if(currentFile===track.item){player.pause();player.removeAttribute("src");currentFile=null;$("#trackName").textContent=words[lang].noTrack;$("#waveCanvas").hidden=true;$("#waveEmpty").hidden=false;}
+ if(currentFile===track.item){player.pause();player.removeAttribute("src");currentFile=null;objectUrl=null;$("#trackName").textContent=words[lang].noTrack;$("#waveCanvas").hidden=true;$("#waveEmpty").hidden=false;$("#duration").textContent="00:00";$("#currentTime").textContent="00:00";$("#seekBar").value=0;}
  URL.revokeObjectURL(track.item.url);renderFiles();renderTracks();if(typeof saveActiveProject==="function")saveActiveProject();
 }
 function applyTrackMix(){
@@ -188,7 +196,7 @@ const heroWave=$("#heroWave");for(let i=0;i<76;i++){const bar=document.createEle
 if("serviceWorker"in navigator&&location.protocol.startsWith("http"))window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js",{scope:"./"}).catch(error=>console.warn("PWA service worker unavailable",error)));
 
 // Phase 2 — IndexedDB project workspace and persistent audio library.
-let studioDB=null, activeProjectId=null, projectLoading=false;
+let studioDB=null, activeProjectId=null, projectLoading=false, creatingProjectPromise=null;
 function openStudioDB(){
  return new Promise((resolve,reject)=>{
   if(!("indexedDB" in window)){reject(new Error("IndexedDB unavailable"));return;}
@@ -215,13 +223,29 @@ function projectSnapshot(project){
 }
 let saveQueue=Promise.resolve();
 function saveActiveProject(){
- if(!studioDB||!activeProjectId||projectLoading)return Promise.resolve();
+ const projectId=activeProjectId;
+ if(!studioDB||!projectId||projectLoading)return Promise.resolve();
  saveQueue=saveQueue.then(async()=>{
-  const project=await getProject(activeProjectId);if(!project)return;
-  await putProject(projectSnapshot(project));
+  const project=await getProject(projectId);if(!project)return;
+  if(projectId===activeProjectId)await putProject(projectSnapshot(project));
+  else await putProject(project);
   renderProjects();renderLibraryFiles();
- }).catch(error=>console.warn("Project save failed",error));
+ }).catch(error=>{console.error("Project save failed",error);});
  return saveQueue;
+}
+async function ensureActiveProject(){
+ if(activeProjectId)return activeProjectId;
+ if(creatingProjectPromise)return creatingProjectPromise;
+ creatingProjectPromise=(async()=>{
+  const now=Date.now();
+  const project={id:crypto.randomUUID?crypto.randomUUID():String(now)+Math.random(),name:words[lang].projectUntitled,createdAt:now,updatedAt:now,files:[],tracks:[]};
+  await putProject(project);
+  activeProjectId=project.id;
+  try{localStorage.setItem("sas-active-project",project.id);}catch(error){}
+  renderProjects();renderLibraryFiles();
+  return project.id;
+ })();
+ try{return await creatingProjectPromise;}finally{creatingProjectPromise=null;}
 }
 function safeDate(timestamp){try{return new Intl.DateTimeFormat(lang==="ar"?"ar":"en",{dateStyle:"medium",timeStyle:"short"}).format(new Date(timestamp));}catch(error){return "";}}
 function renderProjects(){
@@ -249,7 +273,9 @@ async function createProject(){
  if(!studioDB)return;
  const name=prompt(lang==="ar"?"اسم المشروع الجديد:":"New project name:",words[lang].projectUntitled);
  if(name===null)return;
- const project={id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random()),name:name.trim()||words[lang].projectUntitled,createdAt:Date.now(),updatedAt:Date.now(),files:[],tracks:[]};
+ await saveActiveProject();
+ const now=Date.now();
+ const project={id:crypto.randomUUID?crypto.randomUUID():String(now)+Math.random(),name:name.trim()||words[lang].projectUntitled,createdAt:now,updatedAt:now,files:[],tracks:[]};
  await putProject(project);await openProject(project.id);
 }
 async function renameProject(id){
@@ -272,6 +298,8 @@ function clearWorkspaceFiles(){
  renderFiles();renderTracks();projectLoading=false;
 }
 async function openProject(id){
+ if(id===activeProjectId)return;
+ await saveActiveProject();
  const project=await getProject(id);if(!project)return;
  clearWorkspaceFiles();projectLoading=true;activeProjectId=id;
  try{localStorage.setItem("sas-active-project",id);}catch(error){}
@@ -280,7 +308,7 @@ async function openProject(id){
   if(!(saved.blob instanceof Blob))continue;
   const file=new File([saved.blob],saved.name,{type:saved.type||saved.blob.type||"audio/*",lastModified:saved.lastModified||Date.now()});
   const item={file,url:URL.createObjectURL(file),id:saved.id,peaks:null,waveState:"loading"};
-  files.push(item);addTrack(item);restored.push(item);
+  files.push(item);addTrack(item);restored.push(item);analyzeWaveform(item);
  }
  for(const savedTrack of (project.tracks||[])){
   const track=tracks.find(t=>t.id===savedTrack.id);if(track){track.start=Number(savedTrack.start)||0;track.muted=!!savedTrack.muted;track.solo=!!savedTrack.solo;track.volume=Number.isFinite(savedTrack.volume)?savedTrack.volume:.8;}
@@ -290,7 +318,6 @@ async function openProject(id){
 }
 function renderLibraryFiles(){
  const host=$("#libraryFilesList"),title=$("#libraryProjectName");if(!host)return;
- const project=activeProjectId?null:null;
  if(!activeProjectId){title.textContent=words[lang].noProject;host.innerHTML='<div class="empty-list">'+words[lang].openProject+'</div>';return;}
  getProject(activeProjectId).then(p=>{
   if(!p)return;title.textContent=p.name;host.innerHTML="";
@@ -310,6 +337,7 @@ function renderLibraryFiles(){
 $("#createProjectBtn")?.addEventListener("click",createProject);
 $("#settingsLangBtn")?.addEventListener("click",()=>setLanguage(lang==="ar"?"en":"ar"));
 $("#settingsThemeBtn")?.addEventListener("click",()=>$("#themeBtn").click());
+window.addEventListener("pagehide",()=>{saveActiveProject();});
 (async()=>{
  try{
   await openStudioDB();
