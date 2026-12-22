@@ -3,7 +3,7 @@ const player=$("#audioPlayer"), files=[];
 function iconMarkup(name,extraClass="ui-icon"){return '<svg class="'+extraClass+'" aria-hidden="true" focusable="false"><use href="#i-'+name+'"></use></svg>';}
 
 let currentFile=null, objectUrl=null, lang="ar", musicEngineReady=false;
-const tracks=[];let trackGroups=[],groupBusNodes=new Map();let timelineMarkers=[],timelineRegions=[],activeLoopRegionId=null;let sharedTrackAudioContext=null,multiTime=0,multiPlaying=false,multiFrame=0,lastMultiTick=0,multiClockAnchor=0;
+const tracks=[];let trackGroups=[],groupBusNodes=new Map(),groupBusFxNodes=new Map(),groupAuxReverb=null;let timelineMarkers=[],timelineRegions=[],activeLoopRegionId=null;let sharedTrackAudioContext=null,multiTime=0,multiPlaying=false,multiFrame=0,lastMultiTick=0,multiClockAnchor=0;
 let audioEngineInitError="",audioEngineStateHandler=null;
 function ensureAudioEngine(){
  const AC=window.AudioContext||window.webkitAudioContext;
@@ -156,17 +156,40 @@ function removeSourceFile(item){
  URL.revokeObjectURL(item.url);renderFiles();pushHistory();
 }
 function renderFiles(){const list=$("#fileList");$("#fileCount").textContent=files.length;list.innerHTML="";if(!files.length){list.innerHTML='<div class="empty-list" data-i18n="emptyFiles"></div>';list.firstChild.textContent=words[lang].emptyFiles;return;}files.forEach(item=>{const row=document.createElement("div");row.className="file-row";const symbol=document.createElement("span");symbol.className="file-symbol";symbol.innerHTML=iconMarkup("wave");const info=document.createElement("div");info.className="file-info";const name=document.createElement("b");name.textContent=item.file.name;const size=document.createElement("small");size.textContent=formatBytes(item.file.size);info.append(name,size);const play=document.createElement("button");play.innerHTML=iconMarkup("play");play.title="Play";play.onclick=()=>loadFile(item);const remove=document.createElement("button");remove.innerHTML=iconMarkup("close");remove.title="Remove";remove.onclick=()=>removeSourceFile(item);row.append(symbol,info,play,remove);list.append(row);});}
+function ensureGroupAuxReverb(context){
+ if(groupAuxReverb||!context)return groupAuxReverb;
+ const convolver=context.createConvolver(),length=Math.floor(context.sampleRate*1.35),buffer=context.createBuffer(2,length,context.sampleRate);
+ for(let channel=0;channel<2;channel++){const data=buffer.getChannelData(channel);for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*Math.pow(1-i/length,3)*.18;}
+ convolver.buffer=buffer;convolver.connect(masterAnalyser);groupAuxReverb=convolver;return convolver;
+}
+function applyGroupBusFx(group){
+ const nodes=groupBusFxNodes.get(group.id),context=sharedTrackAudioContext;if(!nodes||!context)return;
+ const fx=group.fx||{},now=context.currentTime;
+ nodes.low.gain.setTargetAtTime(Math.max(-12,Math.min(12,Number(fx.low)||0)),now,.03);
+ const amount=Math.max(0,Math.min(100,Number(fx.compression)||0));
+ nodes.compressor.threshold.setTargetAtTime(-12-amount*.28,now,.03);
+ nodes.compressor.ratio.setTargetAtTime(1+amount*.055,now,.03);
+ nodes.send.gain.setTargetAtTime(Math.max(0,Math.min(1,Number(fx.send)||0)/100*.65),now,.03);
+}
 function getGroupBusNode(groupId){
  const group=trackGroups.find(g=>g.id===groupId),context=ensureAudioEngine();if(!group||!context)return null;
- let node=groupBusNodes.get(groupId);if(!node){node=context.createGain();node.connect(masterAnalyser);groupBusNodes.set(groupId,node);}
- node.gain.value=group.muted?0:Math.max(0,Math.min(1.5,Number(group.volume)||0));return node;
+ let node=groupBusNodes.get(groupId);
+ if(!node){
+  node=context.createGain();const low=context.createBiquadFilter();low.type="lowshelf";low.frequency.value=160;
+  const compressor=context.createDynamicsCompressor();compressor.knee.value=12;compressor.attack.value=.012;compressor.release.value=.2;
+  const send=context.createGain(),aux=ensureGroupAuxReverb(context);
+  node.connect(low);low.connect(compressor);compressor.connect(masterAnalyser);
+  node.connect(send);send.connect(aux);
+  groupBusNodes.set(groupId,node);groupBusFxNodes.set(groupId,{low,compressor,send});
+ }
+ node.gain.value=group.muted?0:Math.max(0,Math.min(1.5,Number(group.volume)||0));applyGroupBusFx(group);return node;
 }
 function routeTrackToGroup(track){if(!track.analyser)return;try{track.analyser.disconnect();const bus=getGroupBusNode(track.groupId);track.analyser.connect(bus||masterAnalyser);}catch(error){console.warn("Track group routing failed",error);}}
 function hasSoloTrack(){return tracks.some(t=>t.solo);}
 function hasSoloGroup(){return trackGroups.some(g=>g.solo);}
 function isTrackSilenced(track){const group=trackGroups.find(g=>g.id===track.groupId);return !!track.muted||(hasSoloTrack()&&!track.solo)||!!group?.muted||(hasSoloGroup()&&(!group||!group.solo));}
 function applyMasterLimiter(){if(!masterLimiterNode)return;masterLimiterNode.threshold.value=masterLimiterEnabled?-1.5:0;masterLimiterNode.knee.value=masterLimiterEnabled?0:40;masterLimiterNode.ratio.value=masterLimiterEnabled?20:1;masterLimiterNode.attack.value=.003;masterLimiterNode.release.value=.12;}
-function applyGroupMix(){const solo=hasSoloGroup();trackGroups.forEach(g=>{const node=groupBusNodes.get(g.id);if(node)node.gain.value=(g.muted||(solo&&!g.solo))?0:Math.max(0,Math.min(1.5,Number.isFinite(Number(g.volume))?Number(g.volume):1));});}
+function applyGroupMix(){const solo=hasSoloGroup();trackGroups.forEach(g=>{const node=groupBusNodes.get(g.id);if(node)node.gain.value=(g.muted||(solo&&!g.solo))?0:Math.max(0,Math.min(1.5,Number.isFinite(Number(g.volume))?Number(g.volume):1));applyGroupBusFx(g);});}
 function addTrack(item,settings={}){
  const audio=new Audio(item.url);audio.preload="auto";
  const track={id:settings.id||item.id,item,audio,groupId:settings.groupId||null,start:Math.max(0,Number(settings.start)||0),sourceOffset:Math.max(0,Number(settings.sourceOffset)||0),clipDuration:Number.isFinite(settings.clipDuration)?Math.max(.05,settings.clipDuration):null,muted:!!settings.muted,solo:!!settings.solo,volume:Number.isFinite(settings.volume)?settings.volume:.8,pan:Number.isFinite(settings.pan)?Math.max(-1,Math.min(1,settings.pan)):0,rate:Number.isFinite(settings.rate)?Math.max(.5,Math.min(2,settings.rate)):1,fadeIn:Number.isFinite(settings.fadeIn)?Math.max(0,settings.fadeIn):0,fadeOut:Number.isFinite(settings.fadeOut)?Math.max(0,settings.fadeOut):0,loop:!!settings.loop,automation:{gain:Array.isArray(settings.automation?.gain)?settings.automation.gain.map(p=>({time:Number(p.time)||0,value:Number(p.value)||0})):[],pan:Array.isArray(settings.automation?.pan)?settings.automation.pan.map(p=>({time:Number(p.time)||0,value:Number(p.value)||0})):[]},effects:{bass:Number(settings.effects?.bass)||0,mid:Number(settings.effects?.mid)||0,treble:Number(settings.effects?.treble)||0,compression:Number(settings.effects?.compression)||0,reverb:Number(settings.effects?.reverb)||0,echo:Number(settings.effects?.echo)||0,distortion:Number(settings.effects?.distortion)||0},element:null,clip:null,audioContext:null,gainNode:null,panNode:null,sourceNode:null,effectNodes:null,analyser:null};
@@ -629,13 +652,19 @@ function renderTrackGroups(){
   const value=document.createElement("small");value.textContent=Math.round(group.volume*100)+"%";volume.oninput=()=>{group.volume=Number(volume.value);value.textContent=Math.round(group.volume*100)+"%";applyGroupMix();saveActiveProject();};
   const solo=document.createElement("button");solo.type="button";solo.className="small-btn"+(group.solo?" active":"");solo.textContent="S";solo.title=lang==="ar"?"عزل المجموعة":"Solo group";solo.setAttribute("aria-label",solo.title);solo.onclick=()=>{group.solo=!group.solo;applyGroupMix();applyTrackMix();renderTrackGroups();saveActiveProject();};
   const mute=document.createElement("button");mute.type="button";mute.className="small-btn"+(group.muted?" active":"");mute.textContent=group.muted?(lang==="ar"?"إلغاء الكتم":"Unmute"):(lang==="ar"?"كتم":"Mute");mute.onclick=()=>{group.muted=!group.muted;applyGroupMix();applyTrackMix();renderTrackGroups();saveActiveProject();};
-  const remove=document.createElement("button");remove.type="button";remove.className="small-btn danger-btn";remove.textContent=lang==="ar"?"حذف المجموعة":"Delete";remove.onclick=()=>{trackGroups=trackGroups.filter(g=>g.id!==group.id);tracks.forEach(t=>{if(t.groupId===group.id){t.groupId=null;routeTrackToGroup(t);}});const node=groupBusNodes.get(group.id);if(node){try{node.disconnect();}catch(error){}groupBusNodes.delete(group.id);}renderTracks();renderTrackGroups();saveActiveProject();};
-  row.append(name,volume,value,solo,mute,remove);host.append(row);
+  const fx=group.fx||(group.fx={low:0,compression:0,send:0});
+  const controls=document.createElement("div");controls.className="group-fx-controls";
+  const addFx=(key,label,min,max,step)=>{const wrap=document.createElement("label");wrap.className="group-fx-control";const caption=document.createElement("span");caption.textContent=label;const slider=document.createElement("input");slider.type="range";slider.min=String(min);slider.max=String(max);slider.step=String(step);slider.value=String(Number(fx[key])||0);const readout=document.createElement("small");readout.textContent=String(Math.round(Number(fx[key])||0))+(key==="send"?"%":" dB");slider.oninput=()=>{fx[key]=Number(slider.value);readout.textContent=String(Math.round(fx[key]))+(key==="send"?"%":" dB");applyGroupBusFx(group);saveActiveProject();};wrap.append(caption,slider,readout);controls.append(wrap);};
+  addFx("low",lang==="ar"?"EQ منخفض":"Low EQ",-12,12,1);
+  addFx("compression",lang==="ar"?"ضغط Bus":"Bus comp",0,100,1);
+  addFx("send",lang==="ar"?"إرسال Reverb":"Reverb send",0,100,1);
+  const remove=document.createElement("button");remove.type="button";remove.className="small-btn danger-btn";remove.textContent=lang==="ar"?"حذف المجموعة":"Delete";remove.onclick=()=>{trackGroups=trackGroups.filter(g=>g.id!==group.id);tracks.forEach(t=>{if(t.groupId===group.id){t.groupId=null;routeTrackToGroup(t);}});const node=groupBusNodes.get(group.id),fxNodes=groupBusFxNodes.get(group.id);[node,fxNodes?.low,fxNodes?.compressor,fxNodes?.send].forEach(n=>{try{n?.disconnect();}catch(error){}});groupBusNodes.delete(group.id);groupBusFxNodes.delete(group.id);renderTracks();renderTrackGroups();saveActiveProject();};
+  row.append(name,volume,value,solo,mute,remove,controls);host.append(row);
  });
 }
 async function createTrackGroup(){
  await ensureActiveProject();const name=prompt(lang==="ar"?"اسم مجموعة المسارات:":"Track group name:","مجموعة جديدة");if(name===null||!name.trim())return;
- const group={id:crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random(),name:name.trim().slice(0,50),volume:1,muted:false};trackGroups.push(group);
+ const group={id:crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random(),name:name.trim().slice(0,50),volume:1,muted:false,solo:false,fx:{low:0,compression:0,send:0}};trackGroups.push(group);
  tracks.forEach(t=>{if(t.groupId===group.id)routeTrackToGroup(t);});renderTrackGroups();renderTracks();saveActiveProject();
 }
 $("#createTrackGroupBtn")?.addEventListener("click",createTrackGroup);
@@ -1253,7 +1282,7 @@ async function openProject(id){
  if(id===activeProjectId){navigate("editor");return;}
  await saveActiveProject();
  const project=await getProject(id);if(!project)return;
- clearWorkspaceFiles();projectLoading=true;timelineMarkers=Array.isArray(project.markers)?project.markers.map(m=>({id:String(m.id),time:Math.max(0,Number(m.time)||0),name:String(m.name||"Marker").slice(0,80)})):[];timelineRegions=Array.isArray(project.regions)?project.regions.filter(r=>Number(r.end)>Number(r.start)).map(r=>({id:String(r.id),start:Math.max(0,Number(r.start)||0),end:Math.max(0,Number(r.end)||0),name:String(r.name||"Region").slice(0,80)})):[];activeLoopRegionId=null;trackGroups=Array.isArray(project.groups)?project.groups.map(g=>({id:String(g.id),name:String(g.name||"Group").slice(0,50),volume:Math.max(0,Math.min(1.5,(Number.isFinite(Number(g.volume))?Number(g.volume):1))),muted:!!g.muted,solo:!!g.solo})):[];activeProjectId=id;
+ clearWorkspaceFiles();projectLoading=true;timelineMarkers=Array.isArray(project.markers)?project.markers.map(m=>({id:String(m.id),time:Math.max(0,Number(m.time)||0),name:String(m.name||"Marker").slice(0,80)})):[];timelineRegions=Array.isArray(project.regions)?project.regions.filter(r=>Number(r.end)>Number(r.start)).map(r=>({id:String(r.id),start:Math.max(0,Number(r.start)||0),end:Math.max(0,Number(r.end)||0),name:String(r.name||"Region").slice(0,80)})):[];activeLoopRegionId=null;trackGroups=Array.isArray(project.groups)?project.groups.map(g=>({id:String(g.id),name:String(g.name||"Group").slice(0,50),volume:Math.max(0,Math.min(1.5,(Number.isFinite(Number(g.volume))?Number(g.volume):1))),muted:!!g.muted,solo:!!g.solo,fx:{low:Math.max(-12,Math.min(12,Number(g.fx?.low)||0)),compression:Math.max(0,Math.min(100,Number(g.fx?.compression)||0)),send:Math.max(0,Math.min(100,Number(g.fx?.send)||0))}})):[];activeProjectId=id;
  try{localStorage.setItem("sas-active-project",id);}catch(error){}
  const restored=[];
  for(const saved of (project.files||[])){
