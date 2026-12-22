@@ -1065,7 +1065,7 @@ renderDiagnostics();
  };
  document.addEventListener("pointerdown",e=>{
   if(e.button!==0||e.target.closest("input,textarea,select,option,canvas"))return;
-  const target=e.target.closest("button,.tool-card,.panel,.project-card,.file-row,.clip,.mixer-channel,.step-cell");
+  const target=e.target.closest("button,.tool-card,.project-card,.file-row,.clip,.mixer-channel,.step-cell");
   if(!target)return;
   if(getComputedStyle(target).position==="static")target.classList.add("liquid-host");
   splash(e.clientX,e.clientY,target);
