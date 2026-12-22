@@ -87,3 +87,41 @@ body.light .file-row:hover{background:#17233a08}
 }
 
 .wave-area canvas{cursor:crosshair;touch-action:pan-y}
+
+/* Multi-track arrangement workspace */
+.multitrack{margin-top:26px;padding:20px;overflow:hidden}
+.multi-head{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:18px}
+.multi-head h2{font-size:19px;margin:8px 0 5px}
+.multi-head p{font-size:10px;color:var(--muted);margin:0;line-height:1.8}
+.multi-actions{display:flex;gap:8px;flex-wrap:wrap}
+.timeline-ruler{height:34px;display:flex;align-items:center;justify-content:space-between;min-width:680px;padding:0 8px 0 175px;border-bottom:1px solid var(--line);color:#8995aa;font:10px Inter,sans-serif;background:repeating-linear-gradient(90deg,transparent 0,transparent 79px,#ffffff0b 80px)}
+.track-lanes{display:grid;gap:9px;overflow-x:auto;padding:12px 0;scrollbar-color:#4a5268 #101725}
+.track-lane{display:grid;grid-template-columns:165px minmax(0,1fr);gap:10px;min-height:72px}
+.track-controls{border:1px solid var(--line);border-radius:10px;background:#ffffff05;padding:8px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:7px}
+.track-name{font-size:9px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#dce3ef}
+.track-buttons{display:flex;gap:3px}
+.track-buttons button{border:1px solid var(--line);background:#ffffff08;border-radius:6px;width:23px;height:23px;font:700 9px Inter;color:#aab5c8}
+.track-buttons button.active{background:#d9b66d25;border-color:#d9b66d88;color:var(--gold2)}
+.track-volume{grid-column:1/-1;width:100%;height:13px;accent-color:var(--gold)}
+.track-timeline{position:relative;min-height:72px;min-width:680px;overflow:visible;border:1px solid #ffffff0c;border-radius:10px;background-color:#0a1220;background-image:repeating-linear-gradient(90deg,transparent 0,transparent 79px,#ffffff0b 80px),linear-gradient(180deg,#ffffff03,#ffffff00)}
+.audio-clip{position:absolute;top:9px;height:52px;border:1px solid #d9b66d77;border-radius:8px;background:linear-gradient(135deg,#5e4b2d,#342b32 55%,#342b50);color:#f4dfae;padding:8px 10px;display:flex;align-items:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:9px;cursor:grab;touch-action:pan-y;box-shadow:inset 0 1px #ffffff1c,0 5px 12px #0003;user-select:none}
+.audio-clip:active{cursor:grabbing}
+.tracks-empty{padding:24px;text-align:center;color:var(--muted);font-size:11px;border:1px dashed var(--line);border-radius:10px}
+.multi-foot{display:flex;justify-content:space-between;padding-top:12px;border-top:1px solid var(--line);font-size:10px;color:var(--muted)}
+#multiClock{font-variant-numeric:tabular-nums;color:var(--gold2)}
+@media(max-width:760px){
+ .multitrack{padding:13px;margin-top:18px}
+ .multi-head{align-items:flex-start;flex-direction:column}
+ .multi-head h2{font-size:16px}
+ .multi-actions{width:100%}
+ .multi-actions button{flex:1}
+ .timeline-ruler{padding-left:125px;min-width:630px}
+ .track-lane{grid-template-columns:115px minmax(0,1fr);gap:7px}
+ .track-controls{padding:6px}
+ .track-name{font-size:8px}
+ .track-timeline{min-width:630px}
+}
+body.light .track-controls{background:#fff}
+body.light .track-timeline{background-color:#f3f5fa}
+body.light .track-name{color:#26334b}
+body.light .audio-clip{color:#fff2d1}
