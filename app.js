@@ -333,7 +333,7 @@ async function putProject(project){return dbRequest(projectTransaction("readwrit
 async function deleteProjectRecord(id){return dbRequest(projectTransaction("readwrite").delete(id));}
 function projectSnapshot(project){
  project.files=files.map(item=>({id:item.id,name:item.file.name,type:item.file.type||"audio/*",size:item.file.size,lastModified:item.file.lastModified||Date.now(),blob:item.file}));
- project.tracks=tracks.map(track=>({id:track.id,itemId:track.item.id,start:track.start,sourceOffset:track.sourceOffset,clipDuration:track.clipDuration,muted:track.muted,solo:track.solo,volume:track.volume,pan:track.pan,rate:track.rate,fadeIn:track.fadeIn,fadeOut:track.fadeOut,loop:track.loop}));
+ project.tracks=tracks.map(track=>({id:track.id,itemId:track.item.id,start:track.start,sourceOffset:track.sourceOffset,clipDuration:track.clipDuration,muted:track.muted,solo:track.solo,volume:track.volume,pan:track.pan,rate:track.rate,fadeIn:track.fadeIn,fadeOut:track.fadeOut,loop:track.loop,effects:{...track.effects}}));
  project.updatedAt=Date.now();
  return project;
 }
