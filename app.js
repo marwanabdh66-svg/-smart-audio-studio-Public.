@@ -527,6 +527,44 @@ async function normalizeSelectedLoudness(){
  }catch(error){console.error("Loudness normalization failed",error);setLoudnessStatus((lang==="ar"?"تعذر التطبيع: ":"Normalization failed: ")+(error.message||String(error)));}
  finally{if(button)button.disabled=false;}
 }
+
+/* Phase 29 — batch two-pass loudness normalization */
+async function normalizeFileTwoPass(item,targetI,targetTP){
+ const measurement=await runFFmpegLoudnessAnalysis(item,targetI,targetTP),ff=await getFFmpeg(),token="batch_"+Date.now()+"_"+Math.random().toString(36).slice(2);
+ const ext=safeMediaName((item.file.name.match(/\.([^.]+)$/)||[])[1]||"audio"),input="batch_in_"+token+"."+ext,output="batch_out_"+token+".wav";
+ await ff.writeFile(input,new Uint8Array(await item.file.arrayBuffer()));
+ try{
+  const filter="loudnorm=I="+targetI+":TP="+targetTP+":LRA=11:measured_I="+measurement.input_i+":measured_TP="+measurement.input_tp+":measured_LRA="+measurement.input_lra+":measured_thresh="+measurement.input_thresh+":offset="+(Number(measurement.target_offset)||0)+":linear=true:print_format=summary";
+  const code=await ff.exec(["-hide_banner","-i",input,"-vn","-map","0:a:0","-af",filter,"-c:a","pcm_s24le",output]);
+  if(code!==0)throw new Error("FFmpeg batch normalization returned "+code);
+  return new Uint8Array(await ff.readFile(output));
+ }finally{await ff.deleteFile(input).catch(()=>{});await ff.deleteFile(output).catch(()=>{});}
+}
+async function batchNormalizeSelected(){
+ const ids=selectedLibraryIds(),status=$("#libraryExportStatus"),button=$("#batchNormalizeSelectedBtn");
+ if(!ids.length){if(status)status.textContent=lang==="ar"?"حدد ملفات من المكتبة أولاً.":"Select files in the library first.";return;}
+ if(ids.length>8){if(status)status.textContent=lang==="ar"?"الحد الأقصى 8 ملفات في الدفعة الواحدة لحماية الذاكرة.":"Maximum 8 files per batch to protect memory.";return;}
+ const targetI=Number($("#targetLufs")?.value||-14),targetTP=Number($("#targetTruePeak")?.value||-1.5);
+ if(button)button.disabled=true;
+ try{
+  const entries=[];let total=0;const names=new Set();
+  for(let i=0;i<ids.length;i++){
+   const item=files.find(f=>f.id===ids[i]);if(!item)continue;
+   if(status)status.textContent=(lang==="ar"?"تطبيع الملف ":"Normalizing file ")+(i+1)+" / "+ids.length+" — "+item.file.name;
+   const bytes=await normalizeFileTwoPass(item,targetI,targetTP);total+=bytes.byteLength;
+   if(total>200*1024*1024)throw new Error(lang==="ar"?"تجاوزت الحزمة 200MB.":"Batch ZIP exceeded 200 MB.");
+   const base=safeStemFilename(item.file.name)+"-loudness-"+String(targetI).replace("-","minus")+".wav";let name=base,n=2;
+   while(names.has(name.toLowerCase()))name=base.replace(/\.wav$/,"-"+(n++)+".wav");
+   names.add(name.toLowerCase());entries.push({name,bytes});
+  }
+  if(!entries.length)throw new Error("No selected files were found.");
+  const zip=createStoredZip(entries),url=URL.createObjectURL(zip),link=document.createElement("a");link.href=url;link.download="SMART-AUDIO-STUDIO-LOUDNESS-BATCH.zip";link.click();setTimeout(()=>URL.revokeObjectURL(url),10000);
+  if(status)status.textContent=lang==="ar"?"اكتمل تطبيع "+entries.length+" ملفات إلى WAV 24-bit داخل حزمة ZIP.":"Normalized "+entries.length+" files to 24-bit WAV in one ZIP package.";
+ }catch(error){console.error("Batch loudness normalization failed",error);if(status)status.textContent=(lang==="ar"?"تعذرت الدفعة: ":"Batch normalization failed: ")+(error.message||String(error));}
+ finally{if(button)button.disabled=false;}
+}
+$("#batchNormalizeSelectedBtn")?.addEventListener("click",batchNormalizeSelected);
+
 $("#analyzeLoudnessBtn")?.addEventListener("click",analyzeSelectedLoudness);
 $("#normalizeLoudnessBtn")?.addEventListener("click",normalizeSelectedLoudness);
 $("#refreshLoudnessFilesBtn")?.addEventListener("click",renderLoudnessFileOptions);
