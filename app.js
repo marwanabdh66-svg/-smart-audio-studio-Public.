@@ -10,7 +10,7 @@ function navigate(view){$$(".view").forEach(v=>v.classList.toggle("active",v.id=
 $$("[data-view]").forEach(b=>b.addEventListener("click",()=>navigate(b.dataset.view)));
 $$("[data-go]").forEach(b=>b.addEventListener("click",()=>navigate(b.dataset.go)));
 $("#menuBtn").addEventListener("click",()=>$("#mainNav").classList.toggle("open"));
-function setLanguage(next){lang=next;document.documentElement.lang=next;document.documentElement.dir=next==="ar"?"rtl":"ltr";$$("[data-i18n]").forEach(el=>{const value=words[next][el.dataset.i18n];if(value)el.innerHTML=value;});$("#langBtn").textContent=next==="ar"?"EN":"ع";$("#chooseFile").textContent=words[next].browseFiles;}
+function setLanguage(next){lang=next;document.documentElement.lang=next;document.documentElement.dir=next==="ar"?"rtl":"ltr";$$("[data-i18n]").forEach(el=>{const value=words[next][el.dataset.i18n];if(value)el.innerHTML=value;});$("#langBtn").textContent=next==="ar"?"EN":"ع";$("#chooseFile").textContent=words[next].browseFiles;if(tracks.length)renderTracks();}
 $("#langBtn").addEventListener("click",()=>setLanguage(lang==="ar"?"en":"ar"));
 $("#themeBtn").addEventListener("click",()=>document.body.classList.toggle("light"));
 $("#audioInput").addEventListener("change",e=>{[...e.target.files].forEach(addFile);e.target.value="";});
