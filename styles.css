@@ -167,3 +167,17 @@ body.light .project-card{background:linear-gradient(145deg,#fff,#f7f8fb)}
  .project-summary{padding:13px}
  .storage-state{white-space:normal}
 }
+
+/* Phase 3 — non-destructive clip editing */
+.edit-toolbar{display:grid;gap:12px;padding:13px;margin:0 0 13px;border:1px solid var(--line);border-radius:12px;background:#ffffff05}
+.edit-track-label{display:flex;align-items:center;gap:10px;font-size:10px;color:var(--muted)}
+.edit-track-label select{min-width:0;max-width:100%;padding:8px 11px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font:inherit}
+.edit-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.edit-actions .small-btn{min-height:34px}
+.edit-actions .small-btn:disabled{opacity:.35;cursor:not-allowed}
+.edit-actions .small-btn.active{border-color:#d8b56a70;color:var(--gold2);background:#d8b56a18}
+.zoom-label{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:9px;margin-inline-start:auto}
+.zoom-label input{width:110px}
+.track-timeline{min-width:900px}
+.audio-clip{touch-action:none}
+@media(max-width:760px){.edit-toolbar{padding:10px}.edit-actions .small-btn{flex:1;font-size:8px;padding:8px 7px}.zoom-label{width:100%;margin:0}.zoom-label input{flex:1}.track-timeline{min-width:720px}}
