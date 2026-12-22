@@ -253,3 +253,6 @@ body.light .advanced-audio-tools{background:linear-gradient(145deg,#fff,#f3f5fa)
 .video-extract-panel h2{font-size:15px;margin:6px 0}.video-extract-panel p,.video-extract-panel small{font-size:10px;color:var(--muted);line-height:1.8;margin:5px 0}
 .video-extract-panel #videoExtractStatus,.video-extract-panel small{grid-column:1/-1}
 @media(max-width:650px){.library-bulk{align-items:stretch}.export-select{flex:1;justify-content:space-between}.export-select select{flex:1;max-width:150px}.video-extract-panel{grid-template-columns:1fr}.video-extract-panel>.btn{justify-content:center}}
+
+/* Phase 13B — restoration controls */
+#denoiseAudioBtn{border-color:#6c86d955;color:var(--blue2)}
