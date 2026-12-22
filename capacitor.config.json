@@ -1,0 +1,11 @@
+{
+  "appId": "com.smartaudio.studio",
+  "appName": "SMART AUDIO STUDIO",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}
