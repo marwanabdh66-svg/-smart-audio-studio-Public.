@@ -125,3 +125,10 @@ body.light .track-controls{background:#fff}
 body.light .track-timeline{background-color:#f3f5fa}
 body.light .track-name{color:#26334b}
 body.light .audio-clip{color:#fff2d1}
+
+/* PWA foundation and connection state */
+.install-btn{font-size:10px;padding:0 12px;white-space:nowrap}
+.connection-state{font-size:10px;color:#72c99a;white-space:nowrap}
+.connection-state.is-offline{color:#e5b86c}
+[hidden]{display:none!important}
+@media(max-width:760px){.install-btn{font-size:9px;padding:0 8px}.connection-state{font-size:9px}}
