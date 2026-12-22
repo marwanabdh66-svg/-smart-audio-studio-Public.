@@ -42,13 +42,17 @@ jobs:
           const fs = require('node:fs');
           const html = fs.readFileSync('index.html', 'utf8');
           const css = fs.readFileSync('styles.css', 'utf8');
-          const ids = [...html.matchAll(/\\sid="([^"]+)"/g)].map(m => m[1]);
+          const ids = [...html.matchAll(/\\bid="([^"]+)"/g)].map(m => m[1]);
           const duplicates = ids.filter((id, i) => ids.indexOf(id) !== i);
           if (duplicates.length) throw new Error('Duplicate HTML IDs: ' + [...new Set(duplicates)].join(', '));
           const balance = (css.match(/{/g) || []).length - (css.match(/}/g) || []).length;
           if (balance !== 0) throw new Error('CSS brace imbalance: ' + balance);
           JSON.parse(fs.readFileSync('package.json', 'utf8'));
-          console.log('Frontend syntax, HTML IDs, CSS braces and package.json validated.');
+          JSON.parse(fs.readFileSync('manifest.json', 'utf8'));
+          for (const asset of ['index.html', 'styles.css', 'app.js', 'manifest.json', 'sw.js', 'icon.svg']) {
+            if (!fs.existsSync(asset)) throw new Error('Missing required frontend asset: ' + asset);
+          }
+          console.log('Frontend syntax, unique HTML IDs, CSS braces, package.json, manifest.json and required assets validated.');
           NODE
       - name: Set up Java
         uses: actions/setup-java@v4
