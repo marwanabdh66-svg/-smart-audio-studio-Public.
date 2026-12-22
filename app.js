@@ -207,7 +207,7 @@ function updateTrackEffects(t){const n=t?.effectNodes,e=t?.effects,c=t?.audioCon
 function renderEffectControls(){const t=selectedTrack();if(!t)return;["bass","mid","treble","compression","reverb","echo","distortion"].forEach(k=>{const el=$("#fx-"+k),out=$("#fxv-"+k);if(el)el.value=t.effects?.[k]||0;if(out)out.textContent=el?el.value:"0";});}
 function timelineWidth(seconds){return seconds*timelineZoom;}
 function trackDuration(track){const source=Number.isFinite(track.clipDuration)?track.clipDuration:(Number.isFinite(track.audio.duration)?Math.max(.05,track.audio.duration-track.sourceOffset):12);return source/Math.max(.01,track.rate||1);}
-function captureEditState(){return tracks.map(t=>({id:t.id,itemId:t.item.id,start:t.start,sourceOffset:t.sourceOffset,clipDuration:t.clipDuration,muted:t.muted,solo:t.solo,volume:t.volume,pan:t.pan,rate:t.rate,fadeIn:t.fadeIn,fadeOut:t.fadeOut,loop:t.loop,automation:{gain:(t.automation?.gain||[]).map(p=>({...p})),pan:(t.automation?.pan||[]).map(p=>({...p}))},effects:{...t.effects}}));}
+function captureEditState(){return tracks.map(t=>({id:t.id,itemId:t.item.id,groupId:t.groupId||null,start:t.start,sourceOffset:t.sourceOffset,clipDuration:t.clipDuration,muted:t.muted,solo:t.solo,volume:t.volume,pan:t.pan,rate:t.rate,fadeIn:t.fadeIn,fadeOut:t.fadeOut,loop:t.loop,automation:{gain:(t.automation?.gain||[]).map(p=>({...p})),pan:(t.automation?.pan||[]).map(p=>({...p}))},effects:{...t.effects}}));}
 function updateHistoryButtons(){if($("#undoBtn"))$("#undoBtn").disabled=historyIndex<=0;if($("#redoBtn"))$("#redoBtn").disabled=historyIndex<0||historyIndex>=history.length-1;}
 function pushHistory(){
  if(restoringHistory)return;
@@ -417,7 +417,7 @@ async function renderProjectMix(){
  try{
   stopMulti();
   if(status)status.textContent=lang==="ar"?"جارٍ تجهيز المسارات والرندر…":"Preparing tracks and rendering…";
-  const solo=tracks.some(t=>t.solo),active=tracks.filter(t=>!t.muted&&(!solo||t.solo));
+  const solo=tracks.some(t=>t.solo),active=tracks.filter(t=>{const group=trackGroups.find(g=>g.id===t.groupId);return !t.muted&&(!solo||t.solo)&&!group?.muted;});
   if(!active.length)throw new Error(lang==="ar"?"لا توجد مسارات مسموعة؛ تحقق من Mute وSolo.":"No audible tracks. Check mute and solo states.");
   const decoded=new Map();let duration=0;
   for(const t of active){
@@ -441,11 +441,11 @@ async function renderProjectMix(){
    const gain=context.createGain(),pan=context.createStereoPanner?context.createStereoPanner():null;
    const sourceDuration=Math.max(.01,Math.min(Number.isFinite(t.clipDuration)?t.clipDuration:buffer.duration-t.sourceOffset,buffer.duration-t.sourceOffset));
    const clipSeconds=sourceDuration/Math.max(.01,t.rate||1),end=t.start+clipSeconds,automation=t.automation||{gain:[],pan:[]};
-   const gainAt=automationValues(t,t.start).gain;
+   const group=trackGroups.find(g=>g.id===t.groupId),groupGain=group?(group.muted?0:group.volume):1,gainAt=automationValues(t,t.start).gain*groupGain;
    gain.gain.setValueAtTime(gainAt,t.start);
-   (automation.gain||[]).filter(p=>p.time>t.start&&p.time<end).sort((x,y)=>x.time-y.time).forEach(p=>gain.gain.linearRampToValueAtTime(Math.max(0,Math.min(1.5,p.value)),p.time));
+   (automation.gain||[]).filter(p=>p.time>t.start&&p.time<end).sort((x,y)=>x.time-y.time).forEach(p=>gain.gain.linearRampToValueAtTime(Math.max(0,Math.min(1.5,p.value))*groupGain,p.time));
    if(t.fadeIn>0){gain.gain.setValueAtTime(0,t.start);gain.gain.linearRampToValueAtTime(gainAt,Math.min(end,t.start+t.fadeIn));}
-   if(t.fadeOut>0){const fadeStart=Math.max(t.start,end-t.fadeOut);gain.gain.setValueAtTime(automationAt(automation.gain,fadeStart,t.volume),fadeStart);gain.gain.linearRampToValueAtTime(0,end);}
+   if(t.fadeOut>0){const fadeStart=Math.max(t.start,end-t.fadeOut);gain.gain.setValueAtTime(automationAt(automation.gain,fadeStart,t.volume)*groupGain,fadeStart);gain.gain.linearRampToValueAtTime(0,end);}
    if(pan){pan.pan.setValueAtTime(automationValues(t,t.start).pan,t.start);(automation.pan||[]).filter(p=>p.time>t.start&&p.time<end).sort((x,y)=>x.time-y.time).forEach(p=>pan.pan.linearRampToValueAtTime(Math.max(-1,Math.min(1,p.value)),p.time));}
    source.connect(gain);if(pan){gain.connect(pan);pan.connect(masterOut);}else gain.connect(masterOut);
    source.start(t.start,t.sourceOffset,sourceDuration);
@@ -638,10 +638,10 @@ async function renderOneTrackStem(track,depth){
  const Offline=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!Offline)throw new Error("OfflineAudioContext unavailable");
  const rate=44100,context=new Offline(2,Math.max(1,Math.ceil(duration*rate)),rate),src=context.createBufferSource();src.buffer=sourceBuffer;src.playbackRate.value=track.rate||1;
  const gain=context.createGain(),pan=context.createStereoPanner?context.createStereoPanner():null,automation=track.automation||{gain:[],pan:[]};
- const gainPoints=[...(automation.gain||[])].sort((a,b)=>a.time-b.time),panPoints=[...(automation.pan||[])].sort((a,b)=>a.time-b.time),initialGain=automationAt(gainPoints,track.start,track.volume);
- gain.gain.setValueAtTime(initialGain,track.start);gainPoints.filter(p=>p.time>track.start&&p.time<duration).forEach(p=>gain.gain.linearRampToValueAtTime(Math.max(0,Math.min(1.5,p.value)),p.time));
+ const gainPoints=[...(automation.gain||[])].sort((a,b)=>a.time-b.time),panPoints=[...(automation.pan||[])].sort((a,b)=>a.time-b.time),group=trackGroups.find(g=>g.id===track.groupId),groupGain=group?(group.muted?0:group.volume):1,initialGain=automationAt(gainPoints,track.start,track.volume)*groupGain;
+ gain.gain.setValueAtTime(initialGain,track.start);gainPoints.filter(p=>p.time>track.start&&p.time<duration).forEach(p=>gain.gain.linearRampToValueAtTime(Math.max(0,Math.min(1.5,p.value))*groupGain,p.time));
  if(track.fadeIn>0){gain.gain.setValueAtTime(0,track.start);gain.gain.linearRampToValueAtTime(initialGain,Math.min(duration,track.start+track.fadeIn));}
- if(track.fadeOut>0){const fadeStart=Math.max(track.start,duration-track.fadeOut);gain.gain.setValueAtTime(automationAt(gainPoints,fadeStart,track.volume),fadeStart);gain.gain.linearRampToValueAtTime(0,duration);}
+ if(track.fadeOut>0){const fadeStart=Math.max(track.start,duration-track.fadeOut);gain.gain.setValueAtTime(automationAt(gainPoints,fadeStart,track.volume)*groupGain,fadeStart);gain.gain.linearRampToValueAtTime(0,duration);}
  src.connect(gain);
  if(pan){pan.pan.setValueAtTime(automationAt(panPoints,track.start,track.pan),track.start);panPoints.filter(p=>p.time>track.start&&p.time<duration).forEach(p=>pan.pan.linearRampToValueAtTime(Math.max(-1,Math.min(1,p.value)),p.time));gain.connect(pan);pan.connect(context.destination);}else gain.connect(context.destination);
  src.start(track.start,track.sourceOffset,clipSource);
@@ -650,7 +650,7 @@ async function renderOneTrackStem(track,depth){
 async function exportAllTrackStems(){
  const button=$("#exportTrackStemsBtn"),status=$("#exportTrackStemsStatus");
  if(!tracks.length){if(status)status.textContent=lang==="ar"?"أضف مسارات أولاً.":"Add tracks first.";return;}
- const solo=tracks.some(t=>t.solo),includeMuted=$("#stemsIncludeMuted")?.checked===true,selected=tracks.filter(t=>includeMuted||(!t.muted&&(!solo||t.solo)));
+ const solo=tracks.some(t=>t.solo),includeMuted=$("#stemsIncludeMuted")?.checked===true,selected=tracks.filter(t=>{const group=trackGroups.find(g=>g.id===t.groupId);return includeMuted||(!t.muted&&(!solo||t.solo)&&!group?.muted);});
  if(!selected.length){if(status)status.textContent=lang==="ar"?"لا توجد مسارات قابلة للتصدير.":"No tracks selected for export.";return;}
  if(selected.length>16){if(status)status.textContent=lang==="ar"?"الحد الأقصى 16 مساراً في الحزمة الواحدة.":"Maximum 16 tracks per package.";return;}
  if(button)button.disabled=true;
@@ -1111,7 +1111,7 @@ async function openProject(id){
  if(id===activeProjectId){navigate("editor");return;}
  await saveActiveProject();
  const project=await getProject(id);if(!project)return;
- clearWorkspaceFiles();projectLoading=true;timelineMarkers=Array.isArray(project.markers)?project.markers.map(m=>({id:String(m.id),time:Math.max(0,Number(m.time)||0),name:String(m.name||"Marker").slice(0,80)})):[];timelineRegions=Array.isArray(project.regions)?project.regions.filter(r=>Number(r.end)>Number(r.start)).map(r=>({id:String(r.id),start:Math.max(0,Number(r.start)||0),end:Math.max(0,Number(r.end)||0),name:String(r.name||"Region").slice(0,80)})):[];activeLoopRegionId=null;trackGroups=Array.isArray(project.groups)?project.groups.map(g=>({id:String(g.id),name:String(g.name||"Group").slice(0,50),volume:Math.max(0,Math.min(1.5,Number(g.volume)||1)),muted:!!g.muted})):[];activeProjectId=id;
+ clearWorkspaceFiles();projectLoading=true;timelineMarkers=Array.isArray(project.markers)?project.markers.map(m=>({id:String(m.id),time:Math.max(0,Number(m.time)||0),name:String(m.name||"Marker").slice(0,80)})):[];timelineRegions=Array.isArray(project.regions)?project.regions.filter(r=>Number(r.end)>Number(r.start)).map(r=>({id:String(r.id),start:Math.max(0,Number(r.start)||0),end:Math.max(0,Number(r.end)||0),name:String(r.name||"Region").slice(0,80)})):[];activeLoopRegionId=null;trackGroups=Array.isArray(project.groups)?project.groups.map(g=>({id:String(g.id),name:String(g.name||"Group").slice(0,50),volume:Math.max(0,Math.min(1.5,(Number.isFinite(Number(g.volume))?Number(g.volume):1))),muted:!!g.muted})):[];activeProjectId=id;
  try{localStorage.setItem("sas-active-project",id);}catch(error){}
  const restored=[];
  for(const saved of (project.files||[])){
