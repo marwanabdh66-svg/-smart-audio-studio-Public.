@@ -522,11 +522,14 @@ async function getFFmpeg(){
   if(status)status.textContent=words[lang].ffmpegLoading;
   const {FFmpeg}=await import("https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.15/dist/esm/index.js");
   const base="https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/umd";
+  const wrapperBase="https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.15/dist/esm";
   const coreURL=await fetchBlobURL(base+"/ffmpeg-core.js","text/javascript");
   const wasmURL=await fetchBlobURL(base+"/ffmpeg-core.wasm","application/wasm");
+  const classWorkerURL=URL.createObjectURL(new Blob(['import "'+wrapperBase+'/worker.js";'],{type:"text/javascript"}));
   const engine=new FFmpeg();
   engine.on("log",({message})=>{if(status&&message)status.textContent=message.slice(-180);});
-  await engine.load({coreURL,wasmURL});
+  engine.on("progress",({progress})=>{if(status&&Number.isFinite(progress))status.textContent=Math.round(progress*100)+"%";});
+  await engine.load({coreURL,wasmURL,classWorkerURL});
   ffmpegEngine=engine;
   if(status)status.textContent=words[lang].ffmpegReady;
   return engine;
