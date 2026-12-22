@@ -85,3 +85,5 @@ body.light .file-row:hover{background:#17233a08}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}
 }
+
+.wave-area canvas{cursor:crosshair;touch-action:pan-y}
