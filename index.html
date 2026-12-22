@@ -20,7 +20,7 @@
   <button class="nav-link" data-view="mixing" data-i18n="mixMaster">المزج والماستر</button>
   <button class="nav-link" data-view="library" data-i18n="library">المكتبة</button>
  </nav>
- <div class="top-actions"><button class="icon-btn" id="langBtn" aria-label="Language">EN</button><button class="icon-btn" id="themeBtn" aria-label="Theme" title="تغيير المظهر">☼</button><button class="icon-btn install-btn" id="installBtn" hidden data-i18n="installApp">تثبيت التطبيق</button><button class="profile-btn"><span>م</span><b data-i18n="guest">ضيف</b></button><button class="mobile-menu" id="menuBtn" aria-label="القائمة">☰</button></div>
+ <div class="top-actions"><button class="icon-btn" id="langBtn" aria-label="Language">EN</button><button class="icon-btn" id="themeBtn" aria-label="Theme" title="تغيير المظهر">☼</button><button class="icon-btn install-btn" id="installBtn" hidden data-i18n="installApp">تثبيت التطبيق</button><button class="profile-btn"><span>م</span><b data-i18n="guest">ضيف</b></button><button class="mobile-menu" id="menuBtn" aria-label="القائمة" aria-expanded="false">☰</button></div>
 </header>
 <main class="shell">
  <section class="view active" id="view-home">
@@ -36,7 +36,7 @@
   <div class="section-heading"><div><span class="eyebrow">WORKSPACE</span><h2 data-i18n="workspace">مساحة الإبداع</h2></div><span class="muted" data-i18n="chooseTool">اختر نقطة البداية</span></div>
   <div class="tool-grid">
    <button class="tool-card featured" data-go="editor"><span class="tool-icon gold">▥</span><span class="tool-meta"><b data-i18n="audioEditor">محرر الصوت</b><small data-i18n="audioEditorDesc">استمع، قص، رتّب، وتحكم بمقاطعك الصوتية.</small></span><span class="arrow">↗</span></button>
-   <button class="tool-card" data-go="music"><span class="tool-icon purple">♫</span><span class="tool-meta"><b data-i18n="beatMaker">صناعة الموسيقى</b><small data-i18n="beatDesc">إيقاعات وأفكار موسيقية في مكان واحد.</small><em class="soon" data-i18n="comingSoon">قريباً</em></span><span class="arrow">↗</span></button>
+   <button class="tool-card" data-go="music"><span class="tool-icon purple">♫</span><span class="tool-meta"><b data-i18n="beatMaker">صناعة الموسيقى</b><small data-i18n="beatDesc">إيقاعات وأفكار موسيقية في مكان واحد.</small><em class="soon" data-i18n="availableNow">متاح الآن</em></span><span class="arrow">↗</span></button>
    <button class="tool-card" data-go="dj"><span class="tool-icon blue">◉</span><span class="tool-meta"><b data-i18n="djMix">مزج DJ</b><small data-i18n="djDesc">منصة مزج احترافية للمقطوعات.</small><em class="soon" data-i18n="availableNow">متاح الآن</em></span><span class="arrow">↗</span></button>
    <button class="tool-card" data-go="voice"><span class="tool-icon pink">♩</span><span class="tool-meta"><b data-i18n="voiceTools">أدوات الصوت البشري</b><small data-i18n="voiceDesc">التسجيل والبودكاست وتحسين الصوت.</small><em class="soon" data-i18n="availableNow">متاح الآن</em></span><span class="arrow">↗</span></button>
    <button class="tool-card" data-go="ai"><span class="tool-icon purple">✧</span><span class="tool-meta"><b data-i18n="aiAudio">مختبر AI Audio</b><small data-i18n="aiAudioDesc">استخراج طبقات صوتية وأدوات الكلام المحلية.</small><em class="soon" data-i18n="availableNow">متاح الآن</em></span><span class="arrow">↗</span></button>
@@ -53,7 +53,8 @@
    <div class="settings-controls"><label><span data-i18n="languageSetting">لغة الواجهة</span><button class="small-btn" id="settingsLangBtn">العربية / English</button></label><label><span data-i18n="themeSetting">المظهر</span><button class="small-btn" id="settingsThemeBtn">تبديل المظهر</button></label></div>
   </section>
 
-  <div class="bottom-panels"><div class="panel welcome-panel"><div class="panel-icon">✧</div><div><b data-i18n="welcomeTitle">مرحباً بك في استوديوك</b><p data-i18n="welcomeText">هذه هي النسخة التأسيسية. محرر الصوت الأساسي جاهز لتجربة ملفاتك محلياً، وستصل الأدوات المتقدمة على مراحل.</p></div></div><div class="panel status-panel"><span class="status-dot"></span><div><b data-i18n="systemReady">النظام جاهز</b><small data-i18n="localMode">وضع العمل المحلي · الإصدار 0.1.0</small></div></div></div>
+  <section class="diagnostics-section panel" aria-labelledby="diagnosticsTitle"><div class="diagnostics-head"><div><span class="eyebrow">DEVICE COMPATIBILITY</span><h2 id="diagnosticsTitle" data-i18n="diagnosticsTitle">فحص توافق الجهاز</h2><p data-i18n="diagnosticsHint">يعرض واجهات المتصفح المتاحة، ولا يثبت عملها فعلياً.</p></div><button class="small-btn" id="refreshDiagnosticsBtn" data-i18n="refreshDiagnostics">إعادة الفحص</button></div><div class="diagnostics-grid" id="diagnosticsList" aria-live="polite"></div><p class="diagnostics-foot" data-i18n="diagnosticsCaveat">قد تختلف الجودة والصيغ والأداء حسب الجهاز والمتصفح.</p></section>
+  <div class="bottom-panels"><div class="panel welcome-panel"><div class="panel-icon">✧</div><div><b data-i18n="welcomeTitle">مرحباً بك في استوديوك</b><p data-i18n="welcomeText">هذه هي النسخة التأسيسية. محرر الصوت الأساسي جاهز لتجربة ملفاتك محلياً، وستصل الأدوات المتقدمة على مراحل.</p></div></div><div class="panel status-panel"><span class="status-dot"></span><div><b data-i18n="systemReady">النظام جاهز</b><small data-i18n="localMode">وضع العمل المحلي · الإصدار 0.2.0</small></div></div></div>
  </section>
  <section class="view" id="view-editor">
   <div class="page-head"><div><span class="eyebrow">AUDIO WORKSPACE / 01</span><h1 data-i18n="editorTitle">استوديو الصوت</h1><p data-i18n="editorSub">حمّل ملفاً صوتياً وابدأ الاستماع والتحكم.</p></div><label class="btn btn-primary upload-btn">＋ <span data-i18n="importAudio">استيراد ملف صوتي</span><input id="audioInput" type="file" accept="audio/*" multiple hidden></label></div>
@@ -198,6 +199,6 @@
    <div class="library-tip panel"><span>ⓘ</span><p data-i18n="libraryTip">تُدار الملفات محلياً. النسخة الاحتياطية قد تكون كبيرة حسب حجم الصوت، ولا تُرفع إلى خادم.</p></div>
   </section>
 </main>
-<footer><span>© 2026 SMART AUDIO STUDIO</span><span class="connection-state" id="connectionState" role="status" aria-live="polite">● متصل</span><span data-i18n="footer">صُنع للإبداع الصوتي · الإصدار 0.1.0</span></footer>
+<footer><span>© 2026 SMART AUDIO STUDIO</span><span class="connection-state" id="connectionState" role="status" aria-live="polite">● متصل</span><span data-i18n="footer">صُنع للإبداع الصوتي · الإصدار 0.2.0</span></footer>
 <audio id="audioPlayer" preload="metadata"></audio><script src="app.js"></script>
 </body></html>
