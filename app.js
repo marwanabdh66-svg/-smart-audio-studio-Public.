@@ -1,5 +1,7 @@
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const player=$("#audioPlayer"), files=[];
+function iconMarkup(name,extraClass="ui-icon"){return '<svg class="'+extraClass+'" aria-hidden="true" focusable="false"><use href="#i-'+name+'"></use></svg>';}
+
 let currentFile=null, objectUrl=null, lang="ar", musicEngineReady=false;
 const tracks=[];let sharedTrackAudioContext=null,multiTime=0,multiPlaying=false,multiFrame=0,lastMultiTick=0;
 let masterAnalyser=null,masterGainNode=null,masterMuted=false,mixerTimer=null,masterSplitter=null,masterLeftAnalyser=null,masterRightAnalyser=null;
@@ -16,7 +18,7 @@ function setLanguage(next){lang=next;try{localStorage.setItem("sas-language",nex
 $("#langBtn").addEventListener("click",()=>setLanguage(lang==="ar"?"en":"ar"));
 $("#themeBtn").addEventListener("click",()=>{document.body.classList.toggle("light");try{localStorage.setItem("sas-theme",document.body.classList.contains("light")?"light":"dark");}catch(error){}});
 try{const savedLanguage=localStorage.getItem("sas-language");if(savedLanguage==="en")setLanguage("en");const savedTheme=localStorage.getItem("sas-theme");if(savedTheme==="light")document.body.classList.add("light");}catch(error){}
-function updateConnection(){const online=navigator.onLine;const status=$("#connectionState");status.textContent=(online?"● ":"● ")+(online?words[lang].online:words[lang].offline);status.classList.toggle("is-offline",!online);}
+function updateConnection(){const online=navigator.onLine;const status=$("#connectionState");status.textContent=online?words[lang].online:words[lang].offline;status.classList.toggle("is-offline",!online);}
 window.addEventListener("online",updateConnection);window.addEventListener("offline",updateConnection);updateConnection();
 let installPrompt=null;
 window.addEventListener("beforeinstallprompt",event=>{event.preventDefault();installPrompt=event;$("#installBtn").hidden=false;});
@@ -73,7 +75,7 @@ function removeSourceFile(item){
  if(currentFile===item){player.pause();player.removeAttribute("src");currentFile=null;objectUrl=null;$("#trackName").textContent=words[lang].noTrack;$("#waveCanvas").hidden=true;$("#waveEmpty").hidden=false;}
  URL.revokeObjectURL(item.url);renderFiles();pushHistory();
 }
-function renderFiles(){const list=$("#fileList");$("#fileCount").textContent=files.length;list.innerHTML="";if(!files.length){list.innerHTML='<div class="empty-list" data-i18n="emptyFiles"></div>';list.firstChild.textContent=words[lang].emptyFiles;return;}files.forEach(item=>{const row=document.createElement("div");row.className="file-row";const symbol=document.createElement("span");symbol.className="file-symbol";symbol.textContent="♫";const info=document.createElement("div");info.className="file-info";const name=document.createElement("b");name.textContent=item.file.name;const size=document.createElement("small");size.textContent=formatBytes(item.file.size);info.append(name,size);const play=document.createElement("button");play.textContent="▶";play.title="Play";play.onclick=()=>loadFile(item);const remove=document.createElement("button");remove.textContent="×";remove.title="Remove";remove.onclick=()=>removeSourceFile(item);row.append(symbol,info,play,remove);list.append(row);});}
+function renderFiles(){const list=$("#fileList");$("#fileCount").textContent=files.length;list.innerHTML="";if(!files.length){list.innerHTML='<div class="empty-list" data-i18n="emptyFiles"></div>';list.firstChild.textContent=words[lang].emptyFiles;return;}files.forEach(item=>{const row=document.createElement("div");row.className="file-row";const symbol=document.createElement("span");symbol.className="file-symbol";symbol.innerHTML=iconMarkup("wave");const info=document.createElement("div");info.className="file-info";const name=document.createElement("b");name.textContent=item.file.name;const size=document.createElement("small");size.textContent=formatBytes(item.file.size);info.append(name,size);const play=document.createElement("button");play.innerHTML=iconMarkup("play");play.title="Play";play.onclick=()=>loadFile(item);const remove=document.createElement("button");remove.innerHTML=iconMarkup("close");remove.title="Remove";remove.onclick=()=>removeSourceFile(item);row.append(symbol,info,play,remove);list.append(row);});}
 function addTrack(item,settings={}){
  const audio=new Audio(item.url);audio.preload="auto";
  const track={id:settings.id||item.id,item,audio,start:Math.max(0,Number(settings.start)||0),sourceOffset:Math.max(0,Number(settings.sourceOffset)||0),clipDuration:Number.isFinite(settings.clipDuration)?Math.max(.05,settings.clipDuration):null,muted:!!settings.muted,solo:!!settings.solo,volume:Number.isFinite(settings.volume)?settings.volume:.8,pan:Number.isFinite(settings.pan)?Math.max(-1,Math.min(1,settings.pan)):0,rate:Number.isFinite(settings.rate)?Math.max(.5,Math.min(2,settings.rate)):1,fadeIn:Number.isFinite(settings.fadeIn)?Math.max(0,settings.fadeIn):0,fadeOut:Number.isFinite(settings.fadeOut)?Math.max(0,settings.fadeOut):0,loop:!!settings.loop,effects:{bass:Number(settings.effects?.bass)||0,mid:Number(settings.effects?.mid)||0,treble:Number(settings.effects?.treble)||0,compression:Number(settings.effects?.compression)||0,reverb:Number(settings.effects?.reverb)||0,echo:Number(settings.effects?.echo)||0,distortion:Number(settings.effects?.distortion)||0},element:null,clip:null,audioContext:null,gainNode:null,panNode:null,sourceNode:null,effectNodes:null,analyser:null};
@@ -178,7 +180,7 @@ function renderTracks(){
   controls.append(heading,buttons,volume,pan,speed);
   const lane=document.createElement("div");lane.className="track-timeline";
   const clip=document.createElement("div");clip.className="audio-clip";
-  const label=document.createElement("span");label.className="clip-label";label.textContent="♫ "+track.item.file.name;
+  const label=document.createElement("span");label.className="clip-label";label.textContent=track.item.file.name;
   const wave=document.createElement("canvas");wave.className="clip-waveform";clip.append(wave,label);
   clip.style.width=Math.max(55,timelineWidth(trackDuration(track)))+"px";clip.style.left=timelineWidth(track.start)+"px";
   lane.style.minWidth=Math.max(900,timelineWidth(maxTimeline())+30)+"px";
@@ -226,7 +228,7 @@ function syncMulti(now){
  });
  $("#multiClock").textContent=formatTime(multiTime);if($("#multiClockTop"))$("#multiClockTop").textContent=formatTime(multiTime);
  const seek=$("#multiSeek");if(seek)seek.value=maxTimeline()?Math.round(multiTime/maxTimeline()*1000):0;
- const max=maxTimeline();$("#multiPlayBtn").innerHTML="Ⅱ <span>"+words[lang].pauseAll+"</span>";
+ const max=maxTimeline();$("#multiPlayBtn").innerHTML=iconMarkup("pause")+" <span>"+words[lang].pauseAll+"</span>";
  if(multiTime>=max){stopMulti();return;}
  multiFrame=requestAnimationFrame(syncMulti);
 }
@@ -239,7 +241,7 @@ async function startMulti(){
 }
 function stopMulti(){
  multiPlaying=false;cancelAnimationFrame(multiFrame);tracks.forEach(t=>t.audio.pause());
- $("#multiPlayBtn").innerHTML="▶ <span>"+words[lang].playAll+"</span>";
+ $("#multiPlayBtn").innerHTML=iconMarkup("play")+" <span>"+words[lang].playAll+"</span>";
 }
 ["bass","mid","treble","compression","reverb","echo","distortion"].forEach(k=>$("#fx-"+k)?.addEventListener("input",e=>{const t=selectedTrack();if(!t)return;t.effects=t.effects||{};t.effects[k]=Number(e.target.value);$("#fxv-"+k).textContent=e.target.value;updateTrackEffects(t);scheduleHistory();}));
 $("#editTrackSelect")?.addEventListener("change",renderEffectControls);
@@ -335,8 +337,8 @@ function drawWave(){
 }
 function togglePlay(){if(!player.src)return;if(player.paused)player.play();else player.pause();}
 $("#playBtn").addEventListener("click",togglePlay);$("#playTop").addEventListener("click",togglePlay);
-player.addEventListener("play",()=>{$("#playBtn").textContent="Ⅱ";$("#playTop").innerHTML="Ⅱ <span>"+words[lang].play+"</span>";});
-player.addEventListener("pause",()=>{$("#playBtn").textContent="▶";$("#playTop").innerHTML="▶ <span>"+words[lang].play+"</span>";});
+player.addEventListener("play",()=>{$("#playBtn").innerHTML=iconMarkup("pause");$("#playTop").innerHTML=iconMarkup("pause")+" <span>"+words[lang].play+"</span>";});
+player.addEventListener("pause",()=>{$("#playBtn").innerHTML=iconMarkup("play");$("#playTop").innerHTML=iconMarkup("play")+" <span>"+words[lang].play+"</span>";});
 player.addEventListener("loadedmetadata",()=>{$("#duration").textContent=formatTime(player.duration);$("#currentTime").textContent="00:00";$("#seekBar").value=0;});
 player.addEventListener("timeupdate",()=>{$("#currentTime").textContent=formatTime(player.currentTime);$("#seekBar").value=player.duration?player.currentTime/player.duration*1000:0;if(currentFile&&currentFile.peaks)drawWave();});
 $("#seekBar").addEventListener("input",e=>{if(player.duration)player.currentTime=Number(e.target.value)/1000*player.duration;});
@@ -350,7 +352,7 @@ $("#waveArea").addEventListener("dragleave",()=>$("#waveArea").style.borderColor
 $("#waveArea").addEventListener("drop",e=>{e.preventDefault();$("#waveArea").style.borderColor="";[...e.dataTransfer.files].forEach(addFile);});
 window.addEventListener("resize",()=>{if(currentFile&&!$("#waveCanvas").hidden)drawWave();});
 const heroWave=$("#heroWave");for(let i=0;i<76;i++){const bar=document.createElement("i");bar.style.height=(8+Math.abs(Math.sin(i*.33)*Math.cos(i*.11))*58)+"px";heroWave.append(bar);}
-if("serviceWorker"in navigator&&location.protocol.startsWith("http"))window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js",{scope:"./"}).catch(error=>console.warn("PWA service worker unavailable",error)));
+if(!window.Capacitor?.isNativePlatform?.()&&"serviceWorker"in navigator&&location.protocol.startsWith("http"))window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js",{scope:"./"}).catch(error=>console.warn("PWA service worker unavailable",error)));
 
 // Phase 2 — IndexedDB project workspace and persistent audio library.
 let studioDB=null, activeProjectId=null, projectLoading=false, creatingProjectPromise=null;
@@ -425,7 +427,7 @@ function renderProjects(){
   if(!items.length){const empty=document.createElement("div");empty.className="project-empty";empty.textContent=words[lang].projectEmpty;host.append(empty);return;}
   items.forEach(project=>{
    const card=document.createElement("article");card.className="project-card"+(project.id===activeProjectId?" current":"");
-   const icon=document.createElement("div");icon.className="project-card-icon";icon.textContent="♫";
+   const icon=document.createElement("div");icon.className="project-card-icon";icon.innerHTML=iconMarkup("folder");
    const details=document.createElement("div");details.className="project-details";
    const name=document.createElement("b");name.textContent=project.name;
    const meta=document.createElement("small");meta.textContent=(project.files?.length||0)+" "+words[lang].projectFiles+" · "+words[lang].savedAt+" "+safeDate(project.updatedAt||project.createdAt);
@@ -530,7 +532,7 @@ function renderLibraryFiles(){
    const check=document.createElement("input");check.type="checkbox";check.className="library-file-check";check.value=file.id;check.setAttribute("aria-label",file.name);check.addEventListener("change",updateLibrarySelection);
    const symbol=document.createElement("span");symbol.className="file-symbol";symbol.textContent="♫";
    const info=document.createElement("div");info.className="file-info";const name=document.createElement("b");name.textContent=file.name;const size=document.createElement("small");size.textContent=formatBytes(file.size);info.append(name,size);
-   const dl=document.createElement("button");dl.className="small-btn";dl.textContent="↓";dl.title=words[lang].downloadOriginals;dl.onclick=()=>downloadBlob(file.blob,file.name);
+   const dl=document.createElement("button");dl.className="small-btn";dl.innerHTML=iconMarkup("download");dl.title=words[lang].downloadOriginals;dl.onclick=()=>downloadBlob(file.blob,file.name);
    row.append(check,symbol,info,dl);host.append(row);
   });updateLibrarySelection();
  }).catch(error=>console.warn("Library render failed",error));
@@ -582,7 +584,7 @@ window.addEventListener("pagehide",()=>{saveActiveProject();});
 (async()=>{
  try{
   await openStudioDB();
-  $("#storageState").textContent=lang==="ar"?"● التخزين المحلي يعمل":"● Local storage ready";
+  $("#storageState").textContent=lang==="ar"?"التخزين المحلي يعمل":"Local storage ready";
   renderProjects();
   const last=localStorage.getItem("sas-active-project");
   if(last&&await getProject(last)){await openProject(last);}
@@ -622,7 +624,7 @@ window.addEventListener("pagehide",()=>{saveActiveProject();});
   if(state.pan){state.volume.connect(state.pan);state.pan.connect(masterGain);}else state.volume.connect(masterGain);
   state.volume.gain.value=Number(byId("djVolume"+key).value);
   deckNodes[key]=state;updateCrossfader();
-  state.source.onended=()=>{byId("djPlay"+key).textContent="▶";byId("djState"+key).textContent="ENDED";};
+  state.source.onended=()=>{byId("djPlay"+key).innerHTML=iconMarkup("play");byId("djState"+key).textContent="ENDED";};
  }
  function setDeckFile(key,file){
   if(!file||!file.type.startsWith("audio/"))return;
@@ -632,7 +634,7 @@ window.addEventListener("pagehide",()=>{saveActiveProject();});
   const state={audio,url,file,source:null};deckState[key]=state;
   audio.addEventListener("loadedmetadata",()=>{byId("djDuration"+key).textContent=formatDJTime(audio.duration);});
   audio.addEventListener("timeupdate",()=>{byId("djTime"+key).textContent=formatDJTime(audio.currentTime);byId("djSeek"+key).value=audio.duration?Math.round(audio.currentTime/audio.duration*1000):0;});
-  audio.addEventListener("play",()=>{byId("djPlay"+key).textContent="Ⅱ";byId("djState"+key).textContent="PLAYING";});
+  audio.addEventListener("play",()=>{byId("djPlay"+key).innerHTML=iconMarkup("pause");byId("djState"+key).textContent="PLAYING";});
   audio.addEventListener("pause",()=>{byId("djPlay"+key).textContent="▶";if(audio.ended)byId("djState"+key).textContent="ENDED";else byId("djState"+key).textContent="PAUSED";});
   byId("djName"+key).textContent=file.name;byId("djTime"+key).textContent="00:00";byId("djDuration"+key).textContent="--:--";byId("djSeek"+key).value=0;
   try{connectDeck(key);}catch(error){console.warn("DJ audio graph will initialize on first play",error);}
@@ -707,7 +709,7 @@ window.addEventListener("pagehide",()=>{saveActiveProject();});
   $v("voiceTakeCount").textContent=audioFiles.length;
   host.innerHTML="";
   if(!audioFiles.length){const empty=document.createElement("div");empty.className="empty-list";empty.textContent=words[lang].noTakes;host.append(empty);return;}
-  audioFiles.slice().reverse().forEach(item=>{const row=document.createElement("div");row.className="voice-take-row";const name=document.createElement("span");name.textContent=item.file.name;const play=document.createElement("button");play.className="small-btn";play.textContent=lang==="ar"?"▶ استماع":"▶ Listen";play.onclick=()=>loadFile(item);row.append(name,play);host.append(row);});
+  audioFiles.slice().reverse().forEach(item=>{const row=document.createElement("div");row.className="voice-take-row";const name=document.createElement("span");name.textContent=item.file.name;const play=document.createElement("button");play.className="small-btn";play.innerHTML=iconMarkup("play")+" "+(lang==="ar"?"استماع":"Listen");play.onclick=()=>loadFile(item);row.append(name,play);host.append(row);});
  }
  function updateFilter(){
   if(!ctx)return;
