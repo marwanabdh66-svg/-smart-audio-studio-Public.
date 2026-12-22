@@ -77,12 +77,12 @@ function addTrack(item,settings={}){
  const audio=new Audio(item.url);audio.preload="auto";
  const track={id:settings.id||item.id,item,audio,start:Math.max(0,Number(settings.start)||0),sourceOffset:Math.max(0,Number(settings.sourceOffset)||0),clipDuration:Number.isFinite(settings.clipDuration)?Math.max(.05,settings.clipDuration):null,muted:!!settings.muted,solo:!!settings.solo,volume:Number.isFinite(settings.volume)?settings.volume:.8,element:null,clip:null};
  audio.volume=track.volume;
- audio.addEventListener("loadedmetadata",()=>{if(track.clipDuration===null)track.clipDuration=Math.max(.05,audio.duration-track.sourceOffset);renderTracks();});
+ audio.addEventListener("loadedmetadata",()=>{if(track.clipDuration===null){track.clipDuration=Math.max(.05,audio.duration-track.sourceOffset);pushHistory();}renderTracks();});
  tracks.push(track);renderTracks();return track;
 }
 function timelineWidth(seconds){return seconds*timelineZoom;}
-function trackDuration(track){return Number.isFinite(track.clipDuration)?track.clipDuration:Math.max(.05,(track.audio.duration||0)-track.sourceOffset);}
-function captureEditState(){return tracks.map(t=>({id:t.id,itemId:t.item.id,start:t.start,sourceOffset:t.sourceOffset,clipDuration:trackDuration(t),muted:t.muted,solo:t.solo,volume:t.volume}));}
+function trackDuration(track){return Number.isFinite(track.clipDuration)?track.clipDuration:(Number.isFinite(track.audio.duration)?Math.max(.05,track.audio.duration-track.sourceOffset):12);}
+function captureEditState(){return tracks.map(t=>({id:t.id,itemId:t.item.id,start:t.start,sourceOffset:t.sourceOffset,clipDuration:t.clipDuration,muted:t.muted,solo:t.solo,volume:t.volume}));}
 function updateHistoryButtons(){if($("#undoBtn"))$("#undoBtn").disabled=historyIndex<=0;if($("#redoBtn"))$("#redoBtn").disabled=historyIndex<0||historyIndex>=history.length-1;}
 function pushHistory(){
  if(restoringHistory)return;
@@ -110,6 +110,14 @@ function splitAtPlayhead(){
 function trimStartToPlayhead(){const t=selectedTrack();if(!t)return;const delta=multiTime-t.start,d=trackDuration(t);if(delta<.05||delta>=d-.05)return;t.start=multiTime;t.sourceOffset+=delta;t.clipDuration=d-delta;renderTracks();pushHistory();}
 function trimEndToPlayhead(){const t=selectedTrack();if(!t)return;const end=multiTime-t.start,d=trackDuration(t);if(end<.05||end>=d-.05)return;t.clipDuration=end;renderTracks();pushHistory();}
 function deleteSelectedClip(){const t=selectedTrack();if(t)removeTrack(t,true);}
+function drawClipWaveform(track,canvas){
+ const peaks=track.item.peaks;if(!peaks)return;
+ const width=Math.max(1,Math.floor(timelineWidth(trackDuration(track))-12)),height=26;
+ canvas.width=width;canvas.height=height;canvas.style.width="100%";canvas.style.height=height+"px";
+ const ctx=canvas.getContext("2d");if(!ctx)return;ctx.clearRect(0,0,width,height);ctx.fillStyle="rgba(244,220,162,.85)";
+ const stride=Math.max(1,Math.floor(peaks.length/width));
+ for(let x=0;x<width;x++){const p=peaks[Math.min(peaks.length-1,x*stride)];const amp=Math.max(Math.abs(p[0]),Math.abs(p[1]));const h=Math.max(1,amp*(height-3));ctx.fillRect(x,(height-h)/2,1,h);}
+}
 function renderTracks(){
  const host=$("#trackLanes");host.innerHTML="";
  if(!tracks.length){const empty=document.createElement("div");empty.className="tracks-empty";empty.textContent=words[lang].tracksEmpty;host.append(empty);}
@@ -127,8 +135,12 @@ function renderTracks(){
   const volume=document.createElement("input");volume.type="range";volume.min="0";volume.max="1";volume.step=".01";volume.value=track.volume;volume.title=lang==="ar"?"مستوى الصوت":"Volume";volume.className="track-volume";volume.oninput=()=>{track.volume=Number(volume.value);applyTrackMix();scheduleHistory();};
   controls.append(heading,buttons,volume);
   const lane=document.createElement("div");lane.className="track-timeline";
-  const clip=document.createElement("div");clip.className="audio-clip";clip.textContent="♫ "+track.item.file.name;
-  clip.style.width=Math.max(45,timelineWidth(trackDuration(track)))+"px";clip.style.left=timelineWidth(track.start)+"px";
+  const clip=document.createElement("div");clip.className="audio-clip";
+  const label=document.createElement("span");label.className="clip-label";label.textContent="♫ "+track.item.file.name;
+  const wave=document.createElement("canvas");wave.className="clip-waveform";clip.append(wave,label);
+  clip.style.width=Math.max(55,timelineWidth(trackDuration(track)))+"px";clip.style.left=timelineWidth(track.start)+"px";
+  lane.style.minWidth=Math.max(900,timelineWidth(maxTimeline())+30)+"px";
+  drawClipWaveform(track,wave);
   clip.title=lang==="ar"?"اسحب المقطع لتحريكه على الخط الزمني":"Drag to move clip on the timeline";
   clip.addEventListener("pointerdown",e=>{
    e.preventDefault();const startX=e.clientX,initial=track.start;clip.setPointerCapture(e.pointerId);
