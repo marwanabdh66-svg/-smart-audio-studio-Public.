@@ -256,3 +256,54 @@ body.light .advanced-audio-tools{background:linear-gradient(145deg,#fff,#f3f5fa)
 
 /* Phase 13B — restoration controls */
 #denoiseAudioBtn{border-color:#6c86d955;color:var(--blue2)}
+
+
+/* Phase 14 — soft geometry, fluid page transitions and tactile water motion */
+:root{
+ --radius-xs:12px;--radius-sm:17px;--radius-md:23px;--radius-lg:30px;--radius-xl:38px;--radius-pill:999px;
+ --motion-spring:cubic-bezier(.2,.85,.22,1.18);--motion-smooth:cubic-bezier(.22,1,.36,1);
+}
+html{scroll-behavior:smooth}
+body{overflow-x:hidden}
+button,.btn,.small-btn,.icon-btn,.profile-btn,.mobile-menu,.nav-link,.tool-card,.panel,.project-card,.file-row,.editor-panel,.multitrack,.music-console,.dj-console,.voice-console,.ai-audio-panel,.settings-section,.diagnostics-section,.transport,.mobile-dock,.wave-area,.mixer-channel,.advanced-audio-tools,.step-cell,.clip,.file-symbol,.tool-icon,.panel-icon,.upload-symbol,.brand-mark,.export-select select,input,textarea,select{
+ border-radius:var(--radius-sm);
+ transition:border-radius .45s var(--motion-smooth),background-color .28s ease,border-color .28s ease,box-shadow .35s ease,transform .42s var(--motion-spring),color .25s ease,filter .3s ease;
+}
+.panel,.editor-panel,.multitrack,.music-console,.dj-console,.voice-console,.ai-audio-panel,.settings-section,.diagnostics-section,.advanced-audio-tools,.project-summary,.wave-area,.file-list,.mixer-channel,.video-extract-panel{border-radius:var(--radius-lg)}
+.tool-card,.project-card,.file-row,.mixer-channel,.welcome-panel,.status-panel{border-radius:var(--radius-md)}
+button,.btn,.small-btn,.icon-btn,.mobile-menu,.profile-btn,.nav-link,.mobile-dock button,.tool-icon,.panel-icon,.upload-symbol,.brand-mark{border-radius:var(--radius-pill)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--gold2);outline-offset:3px;box-shadow:0 0 0 6px rgba(205,174,112,.12)}
+button:active,.btn:active,.small-btn:active,.icon-btn:active,.nav-link:active,.mobile-dock button:active{transform:scale(.94)}
+.view{transform-origin:50% 12%;will-change:transform,opacity,filter}
+.view.active{display:block;animation:view-liquid-in .68s var(--motion-smooth) both}
+.view.view-entering{animation:view-liquid-in .68s var(--motion-smooth) both}
+.view.view-leaving{display:block;position:absolute;inset-inline:0;top:0;width:100%;pointer-events:none;animation:view-liquid-out .42s ease both}
+@keyframes view-liquid-in{
+ 0%{opacity:0;transform:translate3d(calc(var(--view-direction,1)*30px),18px,0) scale(.965);filter:blur(12px);clip-path:inset(8% 4% 8% 4% round 42px)}
+ 58%{opacity:1;transform:translate3d(calc(var(--view-direction,1)*-4px),-2px,0) scale(1.008);filter:blur(0);clip-path:inset(0 round 28px)}
+ 100%{opacity:1;transform:none;filter:none;clip-path:inset(0 round 0)}
+}
+@keyframes view-liquid-out{0%{opacity:1;transform:scale(1);filter:blur(0)}100%{opacity:0;transform:translateY(-12px) scale(.975);filter:blur(9px)}}
+.intro-item{opacity:0;transform:translateY(24px) scale(.965);filter:blur(8px)}
+.intro-item.intro-visible{animation:intro-liquid .82s var(--motion-spring) calc(var(--intro-index)*42ms) both}
+@keyframes intro-liquid{0%{opacity:0;transform:translateY(24px) scale(.965);filter:blur(8px)}70%{opacity:1;transform:translateY(-3px) scale(1.012);filter:blur(0)}100%{opacity:1;transform:none;filter:none}}
+.liquid-host{position:relative;isolation:isolate;overflow:hidden}
+.liquid-ripple{position:absolute;z-index:5;pointer-events:none;width:12px;height:12px;border-radius:50%;transform:translate(-50%,-50%) scale(0);background:radial-gradient(circle,rgba(255,255,255,.22) 0 12%,rgba(126,194,255,.16) 38%,rgba(194,158,255,.12) 60%,transparent 72%);box-shadow:0 0 22px rgba(118,178,255,.14);animation:liquid-ripple .72s cubic-bezier(.16,.8,.24,1) forwards}
+@keyframes liquid-ripple{0%{opacity:.9;transform:translate(-50%,-50%) scale(0)}55%{opacity:.55;transform:translate(-50%,-50%) scale(13)}100%{opacity:0;transform:translate(-50%,-50%) scale(19)}}
+.water-drag-drop{position:fixed;z-index:9999;left:0;top:0;width:27px;height:34px;pointer-events:none;opacity:0;transform:translate(-50%,-50%) scale(.35,.55);border-radius:56% 44% 62% 38% / 64% 58% 42% 36%;background:radial-gradient(ellipse at 32% 25%,rgba(255,255,255,.95),rgba(170,222,255,.78) 13%,rgba(94,161,255,.58) 43%,rgba(172,125,255,.35) 70%,rgba(255,255,255,.08));border:1px solid rgba(225,244,255,.65);box-shadow:inset -5px -7px 12px rgba(80,105,220,.18),inset 3px 4px 8px rgba(255,255,255,.5),0 8px 24px rgba(89,145,255,.25);filter:blur(.1px)}
+.water-drag-drop.is-following{opacity:.92;transform:translate(-50%,-50%) scale(1);animation:drop-wobble .52s ease-in-out infinite alternate}
+.water-drag-drop.is-releasing{opacity:0;transform:translate(-50%,-50%) scale(1.8,.35);filter:blur(5px);transition:all .38s ease}
+@keyframes drop-wobble{0%{border-radius:56% 44% 62% 38% / 64% 58% 42% 36%;}100%{border-radius:43% 57% 39% 61% / 48% 43% 57% 52%;transform:translate(-50%,-50%) scale(1.08,.92)}}
+.water-trail{position:fixed;z-index:9998;pointer-events:none;width:7px;height:7px;border-radius:50%;background:radial-gradient(circle at 30% 25%,#fff,rgba(125,190,255,.55) 48%,rgba(163,130,255,.08));transform:translate(-50%,-50%);animation:water-bead .48s ease-out forwards}
+@keyframes water-bead{to{opacity:0;transform:translate(-50%,-50%) scale(.1)}}
+.topbar,.mobile-dock{backdrop-filter:blur(24px) saturate(1.4)}
+.tool-card:hover,.project-card:hover,.panel:hover{box-shadow:0 18px 46px rgba(0,0,0,.14);transform:translateY(-2px)}
+.ui-icon{transition:transform .38s var(--motion-spring),filter .3s ease}
+button:hover .ui-icon,.tool-card:hover .ui-icon{transform:scale(1.12)}
+.wave-area,.clip,.step-cell,.mixer-channel{overflow:hidden}
+::selection{background:rgba(197,165,104,.28);color:inherit}
+@media(max-width:760px){.panel,.editor-panel,.multitrack,.music-console,.dj-console,.voice-console,.ai-audio-panel,.settings-section,.diagnostics-section{border-radius:25px}.tool-card,.project-card,.file-row{border-radius:22px}.mobile-dock{border-radius:28px}.mobile-dock button{border-radius:50px}}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+ .water-drag-drop,.water-trail,.liquid-ripple{display:none!important}
+}
