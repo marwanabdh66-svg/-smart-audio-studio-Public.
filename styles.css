@@ -548,3 +548,7 @@ body.light .pitch-track-canvas{background:#f5f4f9}
 
 /* Phase 20 — automation controls */
 .automation-panel{margin-top:18px;padding:22px}.automation-actions{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}.automation-actions button{min-height:40px}
+
+/* Phase 21 — offline render workspace */
+.render-panel{margin-top:18px;padding:22px}.render-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:18px 0 10px}
+@media(max-width:640px){.render-panel{padding:16px}.render-actions{align-items:stretch;flex-direction:column}.render-actions .btn{width:100%}}
