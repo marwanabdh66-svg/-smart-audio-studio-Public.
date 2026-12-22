@@ -598,3 +598,11 @@ body.light .pitch-track-canvas{background:#f5f4f9}
 .timeline-region-chip{display:flex;align-items:center;border:1px solid var(--line);border-radius:12px;background:var(--panel-strong);padding:3px}
 .timeline-region-chip.active{border-color:var(--gold);box-shadow:0 0 0 1px rgba(217,185,120,.16)}
 @media(max-width:640px){.timeline-region-tools{align-items:stretch;flex-direction:column}.timeline-region-tools button{width:100%}}
+
+/* Phase 26 — track groups and submix bus controls */
+.track-group-select{max-width:130px;min-width:100px;padding:6px;border:1px solid var(--line);border-radius:9px;background:var(--panel-strong);color:var(--text);font-size:10px}
+.track-groups-panel{margin-top:18px;padding:20px}
+.track-groups-list{display:grid;gap:9px;margin-top:14px}
+.track-group-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--line);border-radius:13px;background:rgba(255,255,255,.025)}
+.track-group-row b{min-width:110px;flex:1}.track-group-row input[type=range]{width:min(220px,35vw)}.track-group-row small{min-width:42px;color:var(--gold)}
+@media(max-width:640px){.track-groups-panel{padding:14px}.track-group-row{gap:8px}.track-group-row input[type=range]{width:100%;order:3}.track-group-select{max-width:100%;width:100%}}
