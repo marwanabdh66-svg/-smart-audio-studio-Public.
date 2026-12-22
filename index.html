@@ -16,6 +16,7 @@
   <button class="nav-link" data-view="music" data-i18n="music">صناعة الموسيقى</button>
   <button class="nav-link" data-view="dj" data-i18n="dj">استوديو DJ</button>
   <button class="nav-link" data-view="voice" data-i18n="voice">الصوت البشري</button>
+  <button class="nav-link" data-view="ai" data-i18n="aiAudio">مختبر AI Audio</button>
   <button class="nav-link" data-view="library" data-i18n="library">المكتبة</button>
  </nav>
  <div class="top-actions"><button class="icon-btn" id="langBtn" aria-label="Language">EN</button><button class="icon-btn" id="themeBtn" aria-label="Theme" title="تغيير المظهر">☼</button><button class="icon-btn install-btn" id="installBtn" hidden data-i18n="installApp">تثبيت التطبيق</button><button class="profile-btn"><span>م</span><b data-i18n="guest">ضيف</b></button><button class="mobile-menu" id="menuBtn" aria-label="القائمة">☰</button></div>
@@ -37,6 +38,7 @@
    <button class="tool-card" data-go="music"><span class="tool-icon purple">♫</span><span class="tool-meta"><b data-i18n="beatMaker">صناعة الموسيقى</b><small data-i18n="beatDesc">إيقاعات وأفكار موسيقية في مكان واحد.</small><em class="soon" data-i18n="comingSoon">قريباً</em></span><span class="arrow">↗</span></button>
    <button class="tool-card" data-go="dj"><span class="tool-icon blue">◉</span><span class="tool-meta"><b data-i18n="djMix">مزج DJ</b><small data-i18n="djDesc">منصة مزج احترافية للمقطوعات.</small><em class="soon" data-i18n="availableNow">متاح الآن</em></span><span class="arrow">↗</span></button>
    <button class="tool-card" data-go="voice"><span class="tool-icon pink">♩</span><span class="tool-meta"><b data-i18n="voiceTools">أدوات الصوت البشري</b><small data-i18n="voiceDesc">التسجيل والبودكاست وتحسين الصوت.</small><em class="soon" data-i18n="availableNow">متاح الآن</em></span><span class="arrow">↗</span></button>
+   <button class="tool-card" data-go="ai"><span class="tool-icon purple">✧</span><span class="tool-meta"><b data-i18n="aiAudio">مختبر AI Audio</b><small data-i18n="aiAudioDesc">استخراج طبقات صوتية وأدوات الكلام المحلية.</small><em class="soon" data-i18n="availableNow">متاح الآن</em></span><span class="arrow">↗</span></button>
   </div>
 
   <section class="projects-section">
@@ -146,6 +148,30 @@
    <p class="voice-caveat" data-i18n="voiceCaveat">تحتاج صلاحية الميكروفون واتصالاً آمناً HTTPS أو localhost. تحسين الصوت هنا معالجة أولية بمرشح وCompressor، وتقليل الضوضاء يعتمد على دعم المتصفح والجهاز. التسجيل يُنزّل بصيغة WebM أو OGG حسب الدعم، وليس MP3.</p>
   </section>
  </section>
+<section class="view" id="view-ai">
+<div class="page-head"><div><span class="eyebrow">AI AUDIO LAB / 09</span><h1 data-i18n="aiAudio">مختبر AI Audio</h1><p data-i18n="aiAudioSub">أدوات محلية تجريبية لتحليل الطبقات الصوتية والتعامل مع الكلام.</p></div><span class="fx-live" data-i18n="localAudioLab">معالجة محلية</span></div>
+<section class="ai-audio-panel panel"><div class="ai-audio-head"><div><span class="eyebrow">AUDIO STEM EXPERIMENTS</span><h2 data-i18n="stemTools">استخراج الطبقات الصوتية</h2><p data-i18n="stemHint">اختر ملفاً من ملفات المشروع، ثم أنشئ نسخة WAV من الطبقة المطلوبة.</p></div><span class="ai-chip" data-i18n="experimental">تجريبي</span></div>
+<label class="ai-source"><span data-i18n="sourceAudio">الملف الصوتي المصدر</span><select id="aiSourceSelect"><option value="">— اختر ملفاً من المشروع —</option></select></label>
+<div class="ai-stem-grid">
+<button class="ai-stem-card" data-stem="center"><span>◉</span><b data-i18n="centerStem">استخراج الصوت المركزي</b><small data-i18n="centerStemHint">يجمع المحتوى المشترك بين قناتي الستيريو؛ قد يبرز الغناء والأصوات الوسطية.</small></button>
+<button class="ai-stem-card" data-stem="karaoke"><span>⊖</span><b data-i18n="karaokeStem">تقليل الصوت المركزي</b><small data-i18n="karaokeStemHint">يلغي الجزء المشترك بين القناتين؛ قد يقلل الغناء لكنه يؤثر في آلات أخرى.</small></button>
+<button class="ai-stem-card" data-stem="side"><span>↔</span><b data-i18n="sideStem">استخراج الجوانب Stereo</b><small data-i18n="sideStemHint">يعزل الفروق بين اليمين واليسار مثل بعض المؤثرات والآلات الواسعة.</small></button>
+<button class="ai-stem-card" data-stem="bass"><span>▂</span><b data-i18n="bassStem">طبقة الترددات المنخفضة</b><small data-i18n="bassStemHint">مرشح Low-pass تقريبي للجهير.</small></button>
+<button class="ai-stem-card" data-stem="mid"><span>▤</span><b data-i18n="midStem">طبقة الترددات الوسطى</b><small data-i18n="midStemHint">مرشح نطاقي تقريبي للأصوات الوسطى.</small></button>
+<button class="ai-stem-card" data-stem="high"><span>▔</span><b data-i18n="highStem">طبقة الترددات العالية</b><small data-i18n="highStemHint">مرشح High-pass تقريبي للترددات العالية.</small></button></div>
+<div class="ai-process-footer"><span id="aiProcessStatus" role="status" aria-live="polite" data-i18n="aiReady">اختر ملفاً وأداة للبدء. ستُحفظ النتائج كملفات مستقلة في مشروعك.</span><span data-i18n="wavOutput">الإخراج WAV</span></div>
+<p class="ai-warning" data-i18n="stemWarning">هذه ليست نماذج فصل AI حقيقية. إنها تقنيات Mid/Side ومرشحات ترددية بسيطة، ولا تفصل الغناء والآلات بدقة احترافية.</p></section>
+<div class="ai-speech-grid">
+<section class="ai-speech-card panel"><div class="ai-card-title"><span class="eyebrow">SPEECH TO TEXT</span><h2 data-i18n="speechToText">تحويل الكلام إلى نص</h2><p data-i18n="speechHint">استخدم التعرف الصوتي المدمج في المتصفح عبر الميكروفون.</p></div>
+<label class="ai-source"><span data-i18n="speechLanguage">لغة التعرف</span><select id="speechLanguage"><option value="ar-YE">العربية (اليمن)</option><option value="ar-SA">العربية</option><option value="en-US">English</option></select></label>
+<div class="ai-speech-actions"><button class="btn btn-primary" id="speechStartBtn" data-i18n="startSpeech">بدء الإملاء</button><button class="btn btn-ghost" id="speechStopBtn" disabled data-i18n="stopSpeech">إيقاف</button></div>
+<textarea id="speechTranscript" rows="5" placeholder="سيظهر النص هنا..."></textarea><div class="ai-speech-actions"><button class="small-btn" id="copyTranscriptBtn" data-i18n="copyText">نسخ النص</button><button class="small-btn" id="downloadTranscriptBtn" data-i18n="downloadText">تنزيل TXT</button></div>
+<p class="ai-warning" data-i18n="speechWarning">قد تتطلب هذه الميزة دعماً من المتصفح واتصالاً بالإنترنت، ولا تفرغ ملفاً صوتياً مستورداً تلقائياً.</p></section>
+<section class="ai-speech-card panel"><div class="ai-card-title"><span class="eyebrow">TEXT TO SPEECH</span><h2 data-i18n="textToSpeech">تحويل النص إلى كلام</h2><p data-i18n="ttsHint">استمع إلى النص بصوت متاح في جهازك.</p></div>
+<label class="ai-source"><span data-i18n="voiceChoice">الصوت</span><select id="ttsVoice"><option value="">الصوت الافتراضي</option></select></label><textarea id="ttsText" rows="5" placeholder="اكتب النص الذي تريد سماعه..."></textarea>
+<div class="ai-tts-controls"><label><span data-i18n="speechRate">سرعة النطق</span><input id="ttsRate" type="range" min=".6" max="1.5" step=".05" value="1"></label><label><span data-i18n="speechPitch">حدة الصوت</span><input id="ttsPitch" type="range" min=".7" max="1.4" step=".05" value="1"></label></div>
+<div class="ai-speech-actions"><button class="btn btn-primary" id="ttsSpeakBtn" data-i18n="speakText">استمع</button><button class="btn btn-ghost" id="ttsStopBtn" data-i18n="stopSpeech">إيقاف</button></div>
+<p class="ai-warning" data-i18n="ttsWarning">النطق يعتمد على أصوات النظام والمتصفح، ولا تتوفر هنا وظيفة تنزيل الصوت كملف.</p></section></div></section>
  <section class="view" id="view-library"><div class="page-head"><div><span class="eyebrow">SOUND LIBRARY / 05</span><h1 data-i18n="library">مكتبة الصوتيات</h1><p data-i18n="librarySub">ملفات المشاريع المحفوظة محلياً على جهازك.</p></div><button class="btn btn-primary" data-go="editor">＋ <span data-i18n="addFiles">إضافة ملفات</span></button></div><div class="panel library-manager"><div class="library-manager-head"><div><h2 data-i18n="libraryFilesTitle">ملفات المشروع الحالي</h2><p data-i18n="libraryFilesText">افتح مشروعاً من الرئيسية لعرض ملفاته وإدارتها.</p></div><span class="muted" id="libraryProjectName">لا يوجد مشروع مفتوح</span></div><div id="libraryFilesList" class="library-files-list"><div class="empty-list">لا توجد ملفات معروضة.</div></div></div><div class="library-tip panel"><span>ⓘ</span><p data-i18n="libraryTip">حذف المشروع يحذف نسخته المحلية وملفاته المحفوظة من قاعدة بيانات هذا المتصفح فقط.</p></div></section>
 </main>
 <footer><span>© 2026 SMART AUDIO STUDIO</span><span class="connection-state" id="connectionState" role="status" aria-live="polite">● متصل</span><span data-i18n="footer">صُنع للإبداع الصوتي · الإصدار 0.1.0</span></footer>
