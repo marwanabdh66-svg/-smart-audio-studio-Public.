@@ -566,3 +566,16 @@ body.light .pitch-track-canvas{background:#f5f4f9}
 .stem-export-options label{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px}
 .stem-export-options select{background:var(--panel-strong);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px}
 @media(max-width:640px){.stem-export-panel{padding:16px}.stem-export-options{align-items:flex-start;flex-direction:column}}
+
+/* Phase 23 — timeline cue markers */
+.timeline-marker-panel{margin:14px 0;padding:16px;border:1px solid var(--line);border-radius:18px;background:rgba(255,255,255,.025)}
+.timeline-marker-head{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+.timeline-marker-head>div:first-child{display:grid;gap:4px}
+.timeline-marker-head small{color:var(--muted);font-size:11px}
+.timeline-marker-actions{display:flex;gap:8px;flex-wrap:wrap}
+.timeline-markers-list{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.timeline-marker-chip{display:flex;align-items:center;gap:3px;padding:4px 6px;border:1px solid var(--line);border-radius:12px;background:var(--panel-strong)}
+.timeline-marker-jump,.timeline-marker-remove{border:0;background:transparent;color:var(--text);padding:6px 8px;border-radius:8px;cursor:pointer;font:inherit;font-size:11px}
+.timeline-marker-jump:hover{background:rgba(169,149,245,.12)}
+.timeline-marker-remove{color:#ef8d9b;font-size:18px}
+@media(max-width:640px){.timeline-marker-panel{padding:12px}.timeline-marker-head{align-items:stretch}.timeline-marker-actions{width:100%}.timeline-marker-actions button{flex:1}}
