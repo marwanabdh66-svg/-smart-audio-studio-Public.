@@ -123,12 +123,12 @@
     <label><span data-i18n="tempo">السرعة BPM</span><b id="tempoValue">120</b><input id="tempoInput" type="range" min="50" max="220" value="120"></label>
     <label><span data-i18n="swing">تأرجح الإيقاع</span><b id="swingValue">0%</b><input id="swingInput" type="range" min="0" max="60" value="0"></label>
     <label class="metro-control"><input id="metronomeToggle" type="checkbox" checked><span data-i18n="metronome">المترونوم</span></label>
-    <button class="small-btn" id="clearPatternBtn" data-i18n="clearPattern">مسح النمط</button><button class="small-btn" id="exportMidiBtn" data-i18n="exportMidi">تصدير MIDI</button>
+    <button class="small-btn" id="clearPatternBtn" data-i18n="clearPattern">مسح النمط</button><button class="small-btn" id="importMidiBtn" type="button">استيراد MIDI<input id="importMidiInput" type="file" accept=".mid,.midi,audio/midi" hidden></button><button class="small-btn" id="exportMidiBtn" data-i18n="exportMidi">تصدير MIDI</button>
    </div>
    <div class="sequencer-wrap"><div class="sequencer-title"><b data-i18n="drumMachine">DRUM MACHINE</b><span data-i18n="sixteenSteps">16 خطوة · أربع طبقات</span></div><div id="drumGrid" class="step-grid" aria-label="Drum sequencer"></div></div>
    <div class="sequencer-wrap piano-wrap"><div class="sequencer-title"><b data-i18n="pianoRoll">PIANO ROLL</b><span data-i18n="pianoHint">ثماني نغمات · 16 خطوة</span></div><div id="pianoGrid" class="step-grid piano-grid" aria-label="Piano roll"></div></div>
    <div class="virtual-keyboard"><div class="sequencer-title"><b data-i18n="virtualPiano">البيانو الافتراضي</b><span data-i18n="tapKeys">المس المفاتيح لسماع النغمات</span></div><div id="pianoKeys" class="piano-keys"></div></div>
-   <p id="musicStatus" class="music-status" role="status" aria-live="polite"></p><p class="fx-note" data-i18n="musicNote">الصوت يُولّد محلياً عبر Web Audio. يتم حفظ النمط على هذا الجهاز. تصدير MIDI يحفظ بيانات النغمات والإيقاع وليس ملف WAV صوتياً.</p>
+   <p id="musicStatus" class="music-status" role="status" aria-live="polite"></p><p class="fx-note" data-i18n="musicNote">الصوت يُولّد محلياً عبر Web Audio. استيراد MIDI يقرأ أول 16 خطوة ويحوّل النغمات المدعومة إلى نمط الآلة؛ ليس محرر MIDI متعدد المسارات. يتم حفظ النمط على هذا الجهاز.</p>
   </section>
  </section>
  <section class="view" id="view-dj">
