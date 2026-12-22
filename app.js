@@ -1,9 +1,10 @@
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const player=$("#audioPlayer"), files=[];
 let currentFile=null, objectUrl=null, lang="ar";
+const tracks=[];let multiTime=0,multiPlaying=false,multiFrame=0,lastMultiTick=0;
 const words={
- ar:{home:"الرئيسية",studio:"استوديو الصوت",music:"صناعة الموسيقى",dj:"استوديو DJ",voice:"الصوت البشري",library:"المكتبة",guest:"ضيف",heroTag:"منصة إبداع صوتي متكاملة",heroTitle:"صوتك... <em>بصمتك.</em><br>اصنع شيئاً استثنائياً.",heroText:"مساحة إبداعية تجمع التسجيل والتحرير وصناعة الموسيقى في استوديو واحد. ابدأ بفكرتك، واترك الإبداع يقودك.",newProject:"ابدأ مشروعاً جديداً",explore:"استكشف الأدوات",freeLocal:"أدوات محلية مجانية",noUpload:"ملفاتك تبقى على جهازك",workspace:"مساحة الإبداع",chooseTool:"اختر نقطة البداية",audioEditor:"محرر الصوت",audioEditorDesc:"استمع، قص، رتّب، وتحكم بمقاطعك الصوتية.",beatMaker:"صناعة الموسيقى",beatDesc:"إيقاعات وأفكار موسيقية في مكان واحد.",djMix:"مزج DJ",djDesc:"منصة مزج احترافية للمقطوعات.",voiceTools:"أدوات الصوت البشري",voiceDesc:"التسجيل والبودكاست وتحسين الصوت.",comingSoon:"قريباً",welcomeTitle:"مرحباً بك في استوديوك",welcomeText:"هذه هي النسخة التأسيسية. محرر الصوت الأساسي جاهز لتجربة ملفاتك محلياً، وستصل الأدوات المتقدمة على مراحل.",systemReady:"النظام جاهز",localMode:"وضع العمل المحلي · الإصدار 0.1.0",editorTitle:"استوديو الصوت",editorSub:"حمّل ملفاً صوتياً وابدأ الاستماع والتحكم.",importAudio:"استيراد ملف صوتي",noTrack:"لا يوجد ملف محدد",clear:"مسح",play:"تشغيل",dropAudio:"أضف ملفاً صوتياً للبدء",dropHint:"اختر ملفاً من جهازك — تتم المعالجة محلياً",browseFiles:"تصفح الملفات",localPlayback:"تشغيل محلي",editorNote:"تعرض الموجة الصوتية الحقيقية بعد تحليل الملف محلياً، مع الاستيراد والاستماع والتنقل. أدوات القص والمؤثرات قيد التطوير.",currentFiles:"الملفات الحالية",emptyFiles:"لم تتم إضافة ملفات بعد.",musicSoon:"أدوات صناعة الإيقاعات والآلات الافتراضية قيد التخطيط والتطوير.",musicComing:"مساحة الموسيقى قادمة",musicComingText:"سنضيف آلة الإيقاع، Piano Roll، MIDI، المترونوم، ومكتبة العينات الصوتية.",djSoon:"مساحة مخصصة لمزج المقاطع والإيقاعات.",djComing:"منصة المزج قيد التطوير",djComingText:"سنطور مشغلين مزدوجين، Crossfader، مزامنة BPM، ومؤثرات انتقالية.",voiceSoon:"أدوات التسجيل والبودكاست وتحسين الصوت.",voiceComing:"صوتك يستحق الأفضل",voiceComingText:"سنضيف تسجيل الميكروفون، مسارات البودكاست، وتنظيف التسجيلات.",librarySub:"إدارة ملفاتك الصوتية المستوردة في هذه الجلسة.",addFiles:"إضافة ملفات",libraryEmpty:"مكتبتك تبدأ من هنا",libraryEmptyText:"استورد ملفاتك من استوديو الصوت لتظهر في قائمة ملفاتك.",goEditor:"اذهب إلى محرر الصوت",footer:"صُنع للإبداع الصوتي · الإصدار 0.1.0"},
- en:{home:"Home",studio:"Audio Studio",music:"Music Production",dj:"DJ Studio",voice:"Voice Tools",library:"Library",guest:"Guest",heroTag:"A complete creative audio platform",heroTitle:"Your sound... <em>your signature.</em><br>Create something extraordinary.",heroText:"A creative space bringing recording, editing and music production into one studio. Start with an idea and let creativity lead.",newProject:"Start a new project",explore:"Explore tools",freeLocal:"Free local tools",noUpload:"Your files stay on your device",workspace:"Creative workspace",chooseTool:"Choose where to begin",audioEditor:"Audio Editor",audioEditorDesc:"Listen, trim, arrange and control your audio.",beatMaker:"Music Production",beatDesc:"Beats and musical ideas in one place.",djMix:"DJ Mixing",djDesc:"A professional mixing workspace.",voiceTools:"Voice Tools",voiceDesc:"Recording, podcasting and voice enhancement.",comingSoon:"Coming soon",welcomeTitle:"Welcome to your studio",welcomeText:"This is the foundation release. The basic audio player is ready for local files, with advanced tools arriving in stages.",systemReady:"System ready",localMode:"Local mode · Version 0.1.0",editorTitle:"Audio Studio",editorSub:"Load an audio file and start listening.",importAudio:"Import audio",noTrack:"No track selected",clear:"Clear",play:"Play",dropAudio:"Add an audio file to begin",dropHint:"Choose a file from your device — processed locally",browseFiles:"Browse files",localPlayback:"Local playback",editorNote:"A real waveform is decoded locally, with import, playback and seeking. Trimming and effects are in development.",currentFiles:"Current files",emptyFiles:"No files added yet.",musicSoon:"Beat-making and virtual instruments are being planned.",musicComing:"Music workspace is coming",musicComingText:"Drum machine, Piano Roll, MIDI, metronome and sample library are planned.",djSoon:"A dedicated space for mixing tracks and beats.",djComing:"Mixing deck in development",djComingText:"Dual players, crossfader, BPM sync and transition effects are planned.",voiceSoon:"Recording, podcast and voice enhancement tools.",voiceComing:"Your voice deserves the best",voiceComingText:"Microphone recording, podcast tracks and audio cleanup are planned.",librarySub:"Manage audio files imported in this session.",addFiles:"Add files",libraryEmpty:"Your library starts here",libraryEmptyText:"Import files from Audio Studio to see them listed here.",goEditor:"Go to Audio Editor",footer:"Made for audio creativity · Version 0.1.0"}
+ ar:{home:"الرئيسية",studio:"استوديو الصوت",music:"صناعة الموسيقى",dj:"استوديو DJ",voice:"الصوت البشري",library:"المكتبة",guest:"ضيف",heroTag:"منصة إبداع صوتي متكاملة",heroTitle:"صوتك... <em>بصمتك.</em><br>اصنع شيئاً استثنائياً.",heroText:"مساحة إبداعية تجمع التسجيل والتحرير وصناعة الموسيقى في استوديو واحد. ابدأ بفكرتك، واترك الإبداع يقودك.",newProject:"ابدأ مشروعاً جديداً",explore:"استكشف الأدوات",freeLocal:"أدوات محلية مجانية",noUpload:"ملفاتك تبقى على جهازك",workspace:"مساحة الإبداع",chooseTool:"اختر نقطة البداية",audioEditor:"محرر الصوت",audioEditorDesc:"استمع، قص، رتّب، وتحكم بمقاطعك الصوتية.",beatMaker:"صناعة الموسيقى",beatDesc:"إيقاعات وأفكار موسيقية في مكان واحد.",djMix:"مزج DJ",djDesc:"منصة مزج احترافية للمقطوعات.",voiceTools:"أدوات الصوت البشري",voiceDesc:"التسجيل والبودكاست وتحسين الصوت.",comingSoon:"قريباً",welcomeTitle:"مرحباً بك في استوديوك",welcomeText:"هذه هي النسخة التأسيسية. محرر الصوت الأساسي جاهز لتجربة ملفاتك محلياً، وستصل الأدوات المتقدمة على مراحل.",systemReady:"النظام جاهز",localMode:"وضع العمل المحلي · الإصدار 0.1.0",editorTitle:"استوديو الصوت",editorSub:"حمّل ملفاً صوتياً وابدأ الاستماع والتحكم.",importAudio:"استيراد ملف صوتي",noTrack:"لا يوجد ملف محدد",clear:"مسح",play:"تشغيل",dropAudio:"أضف ملفاً صوتياً للبدء",dropHint:"اختر ملفاً من جهازك — تتم المعالجة محلياً",browseFiles:"تصفح الملفات",localPlayback:"تشغيل محلي",editorNote:"تعرض الموجة الصوتية الحقيقية بعد تحليل الملف محلياً، مع الاستيراد والاستماع والتنقل. أدوات القص والمؤثرات قيد التطوير.",currentFiles:"الملفات الحالية",emptyFiles:"لم تتم إضافة ملفات بعد.",musicSoon:"أدوات صناعة الإيقاعات والآلات الافتراضية قيد التخطيط والتطوير.",musicComing:"مساحة الموسيقى قادمة",musicComingText:"سنضيف آلة الإيقاع، Piano Roll، MIDI، المترونوم، ومكتبة العينات الصوتية.",djSoon:"مساحة مخصصة لمزج المقاطع والإيقاعات.",djComing:"منصة المزج قيد التطوير",djComingText:"سنطور مشغلين مزدوجين، Crossfader، مزامنة BPM، ومؤثرات انتقالية.",voiceSoon:"أدوات التسجيل والبودكاست وتحسين الصوت.",voiceComing:"صوتك يستحق الأفضل",voiceComingText:"سنضيف تسجيل الميكروفون، مسارات البودكاست، وتنظيف التسجيلات.",librarySub:"إدارة ملفاتك الصوتية المستوردة في هذه الجلسة.",addFiles:"إضافة ملفات",libraryEmpty:"مكتبتك تبدأ من هنا",libraryEmptyText:"استورد ملفاتك من استوديو الصوت لتظهر في قائمة ملفاتك.",goEditor:"اذهب إلى محرر الصوت",footer:"صُنع للإبداع الصوتي · الإصدار 0.1.0",multiTitle:"محرر المسارات المتعددة",multiSub:"رتّب المقاطع على خط زمني واحد وتحكم بكل مسار.",addTrack:"＋ إضافة مسار",playAll:"تشغيل الكل",pauseAll:"إيقاف الكل",tracksEmpty:"أضف ملفات صوتية لتظهر هنا كمسارات مستقلة.",multiReady:"جاهز لإضافة المسارات",mute:"كتم",solo:"عزل",removeTrack:"حذف المسار"},
+ en:{home:"Home",studio:"Audio Studio",music:"Music Production",dj:"DJ Studio",voice:"Voice Tools",library:"Library",guest:"Guest",heroTag:"A complete creative audio platform",heroTitle:"Your sound... <em>your signature.</em><br>Create something extraordinary.",heroText:"A creative space bringing recording, editing and music production into one studio. Start with an idea and let creativity lead.",newProject:"Start a new project",explore:"Explore tools",freeLocal:"Free local tools",noUpload:"Your files stay on your device",workspace:"Creative workspace",chooseTool:"Choose where to begin",audioEditor:"Audio Editor",audioEditorDesc:"Listen, trim, arrange and control your audio.",beatMaker:"Music Production",beatDesc:"Beats and musical ideas in one place.",djMix:"DJ Mixing",djDesc:"A professional mixing workspace.",voiceTools:"Voice Tools",voiceDesc:"Recording, podcasting and voice enhancement.",comingSoon:"Coming soon",welcomeTitle:"Welcome to your studio",welcomeText:"This is the foundation release. The basic audio player is ready for local files, with advanced tools arriving in stages.",systemReady:"System ready",localMode:"Local mode · Version 0.1.0",editorTitle:"Audio Studio",editorSub:"Load an audio file and start listening.",importAudio:"Import audio",noTrack:"No track selected",clear:"Clear",play:"Play",dropAudio:"Add an audio file to begin",dropHint:"Choose a file from your device — processed locally",browseFiles:"Browse files",localPlayback:"Local playback",editorNote:"A real waveform is decoded locally, with import, playback and seeking. Trimming and effects are in development.",currentFiles:"Current files",emptyFiles:"No files added yet.",musicSoon:"Beat-making and virtual instruments are being planned.",musicComing:"Music workspace is coming",musicComingText:"Drum machine, Piano Roll, MIDI, metronome and sample library are planned.",djSoon:"A dedicated space for mixing tracks and beats.",djComing:"Mixing deck in development",djComingText:"Dual players, crossfader, BPM sync and transition effects are planned.",voiceSoon:"Recording, podcast and voice enhancement tools.",voiceComing:"Your voice deserves the best",voiceComingText:"Microphone recording, podcast tracks and audio cleanup are planned.",librarySub:"Manage audio files imported in this session.",addFiles:"Add files",libraryEmpty:"Your library starts here",libraryEmptyText:"Import files from Audio Studio to see them listed here.",goEditor:"Go to Audio Editor",footer:"Made for audio creativity · Version 0.1.0",multiTitle:"Multi-track editor",multiSub:"Arrange clips on one timeline and control each track.",addTrack:"＋ Add track",playAll:"Play all",pauseAll:"Pause all",tracksEmpty:"Import audio files to create independent tracks here.",multiReady:"Ready to add tracks",mute:"Mute",solo:"Solo",removeTrack:"Remove track"}
 };
 function navigate(view){$$(".view").forEach(v=>v.classList.toggle("active",v.id===`view-${view}`));$$(".nav-link").forEach(b=>b.classList.toggle("active",b.dataset.view===view));$("#mainNav").classList.remove("open");window.scrollTo({top:0,behavior:"smooth"});}
 $$("[data-view]").forEach(b=>b.addEventListener("click",()=>navigate(b.dataset.view)));
@@ -18,7 +19,7 @@ function addFile(file){
  if(!file.type.startsWith("audio/"))return;
  const url=URL.createObjectURL(file);
  const item={file,url,id:crypto.randomUUID?.()||String(Date.now()+Math.random()),peaks:null,waveState:"loading"};
- files.push(item);renderFiles();loadFile(item);
+ files.push(item);renderFiles();loadFile(item);addTrack(item);
  analyzeWaveform(item);
 }
 function loadFile(item){
@@ -51,6 +52,85 @@ async function analyzeWaveform(item){
  if(currentFile===item)drawWave();
 }
 function renderFiles(){const list=$("#fileList");$("#fileCount").textContent=files.length;list.innerHTML="";if(!files.length){list.innerHTML='<div class="empty-list" data-i18n="emptyFiles"></div>';list.firstChild.textContent=words[lang].emptyFiles;return;}files.forEach(item=>{const row=document.createElement("div");row.className="file-row";const symbol=document.createElement("span");symbol.className="file-symbol";symbol.textContent="♫";const info=document.createElement("div");info.className="file-info";const name=document.createElement("b");name.textContent=item.file.name;const size=document.createElement("small");size.textContent=formatBytes(item.file.size);info.append(name,size);const play=document.createElement("button");play.textContent="▶";play.title="Play";play.onclick=()=>loadFile(item);const remove=document.createElement("button");remove.textContent="×";remove.title="Remove";remove.onclick=()=>{const idx=files.indexOf(item);if(idx>=0)files.splice(idx,1);if(currentFile===item){player.pause();player.removeAttribute("src");currentFile=null;$("#trackName").textContent=words[lang].noTrack;$("#waveCanvas").hidden=true;$("#waveEmpty").hidden=false;}URL.revokeObjectURL(item.url);renderFiles();};row.append(symbol,info,play,remove);list.append(row);});}
+function addTrack(item){
+ if(tracks.some(t=>t.item===item))return;
+ const audio=new Audio(item.url);audio.preload="auto";audio.volume=.8;
+ const track={id:item.id,item,audio,start:0,muted:false,solo:false,volume:.8,element:null,clip:null};
+ tracks.push(track);renderTracks();
+}
+function renderTracks(){
+ const host=$("#trackLanes");host.innerHTML="";
+ if(!tracks.length){const empty=document.createElement("div");empty.className="tracks-empty";empty.textContent=words[lang].tracksEmpty;host.append(empty);}
+ tracks.forEach((track,index)=>{
+  const row=document.createElement("div");row.className="track-lane";row.dataset.trackId=track.id;
+  const controls=document.createElement("div");controls.className="track-controls";
+  const heading=document.createElement("b");heading.className="track-name";heading.textContent=track.item.file.name;
+  const buttons=document.createElement("div");buttons.className="track-buttons";
+  const mute=document.createElement("button");mute.textContent=track.muted?"M":"M";mute.className=track.muted?"active":"";mute.title=words[lang].mute;mute.setAttribute("aria-label",words[lang].mute);
+  mute.onclick=()=>{track.muted=!track.muted;applyTrackMix();renderTracks();};
+  const solo=document.createElement("button");solo.textContent="S";solo.className=track.solo?"active":"";solo.title=words[lang].solo;solo.setAttribute("aria-label",words[lang].solo);
+  solo.onclick=()=>{track.solo=!track.solo;applyTrackMix();renderTracks();};
+  const remove=document.createElement("button");remove.textContent="×";remove.title=words[lang].removeTrack;remove.onclick=()=>removeTrack(track);
+  buttons.append(mute,solo,remove);
+  const volume=document.createElement("input");volume.type="range";volume.min="0";volume.max="1";volume.step=".01";volume.value=track.volume;volume.title="Volume";volume.className="track-volume";volume.oninput=()=>{track.volume=Number(volume.value);applyTrackMix();};
+  controls.append(heading,buttons,volume);
+  const lane=document.createElement("div");lane.className="track-timeline";
+  const clip=document.createElement("div");clip.className="audio-clip";clip.textContent="♫ "+track.item.file.name;
+  const dur=Number.isFinite(track.audio.duration)?track.audio.duration:12;
+  clip.style.width=Math.max(110,dur*8)+"px";clip.style.left=(track.start*8)+"px";
+  clip.title="اسحب المقطع لتغيير موضعه";
+  clip.addEventListener("pointerdown",e=>{
+   if(e.target!==clip)return;
+   e.preventDefault();const startX=e.clientX,initial=track.start;clip.setPointerCapture(e.pointerId);
+   const move=ev=>{track.start=Math.max(0,initial+(ev.clientX-startX)/8);clip.style.left=(track.start*8)+"px";};
+   const up=()=>{clip.removeEventListener("pointermove",move);clip.removeEventListener("pointerup",up);clip.removeEventListener("pointercancel",up);};
+   clip.addEventListener("pointermove",move);clip.addEventListener("pointerup",up);clip.addEventListener("pointercancel",up);
+  });
+  lane.append(clip);row.append(controls,lane);host.append(row);track.element=row;track.clip=clip;
+ });
+ $("#multiStatus").textContent=tracks.length?tracks.length+" "+(lang==="ar"?"مسار":"tracks"):words[lang].multiReady;
+}
+function removeTrack(track){
+ track.audio.pause();const i=tracks.indexOf(track);if(i>=0)tracks.splice(i,1);
+ const fi=files.indexOf(track.item);if(fi>=0)files.splice(fi,1);
+ if(currentFile===track.item){player.pause();player.removeAttribute("src");currentFile=null;$("#trackName").textContent=words[lang].noTrack;$("#waveCanvas").hidden=true;$("#waveEmpty").hidden=false;}
+ URL.revokeObjectURL(track.item.url);renderFiles();renderTracks();
+}
+function applyTrackMix(){
+ const hasSolo=tracks.some(t=>t.solo);
+ tracks.forEach(t=>{t.audio.volume=t.volume;t.audio.muted=t.muted||(hasSolo&&!t.solo);});
+}
+function maxTimeline(){return Math.max(60,...tracks.map(t=>(Number.isFinite(t.audio.duration)?t.audio.duration:0)+t.start));}
+function syncMulti(now){
+ if(!multiPlaying)return;
+ if(lastMultiTick)multiTime+=(now-lastMultiTick)/1000;lastMultiTick=now;
+ const hasSolo=tracks.some(t=>t.solo);
+ tracks.forEach(t=>{
+  const dur=Number.isFinite(t.audio.duration)?t.audio.duration:0;
+  const local=multiTime-t.start,active=local>=0&&local<dur;
+  t.audio.volume=t.volume;t.audio.muted=t.muted||(hasSolo&&!t.solo);
+  if(active){
+   if(Math.abs(t.audio.currentTime-local)>.22)t.audio.currentTime=Math.max(0,local);
+   if(t.audio.paused)t.audio.play().catch(()=>{});
+  }else if(!t.audio.paused)t.audio.pause();
+ });
+ $("#multiClock").textContent=formatTime(multiTime);
+ const max=maxTimeline();$("#multiPlayBtn").innerHTML="Ⅱ <span>"+words[lang].pauseAll+"</span>";
+ if(multiTime>=max){stopMulti();return;}
+ multiFrame=requestAnimationFrame(syncMulti);
+}
+function startMulti(){
+ if(!tracks.length)return;
+ if(multiTime>=maxTimeline())multiTime=0;
+ multiPlaying=true;lastMultiTick=0;applyTrackMix();
+ multiFrame=requestAnimationFrame(syncMulti);
+}
+function stopMulti(){
+ multiPlaying=false;cancelAnimationFrame(multiFrame);tracks.forEach(t=>t.audio.pause());
+ $("#multiPlayBtn").innerHTML="▶ <span>"+words[lang].playAll+"</span>";
+}
+$("#addTrackBtn").addEventListener("click",()=>$("#audioInput").click());
+$("#multiPlayBtn").addEventListener("click",()=>multiPlaying?stopMulti():startMulti());
 function formatBytes(n){if(n<1024)return n+" B";if(n<1048576)return(n/1024).toFixed(1)+" KB";return(n/1048576).toFixed(1)+" MB";}
 function formatTime(s){if(!Number.isFinite(s))return"00:00";const m=Math.floor(s/60),sec=Math.floor(s%60);return String(m).padStart(2,"0")+":"+String(sec).padStart(2,"0");}
 function drawWave(){
