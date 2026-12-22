@@ -154,3 +154,16 @@ body.light .audio-clip{color:#fff2d1}
 .library-files-list{margin-top:15px}.library-tip{display:flex;gap:10px;align-items:center;padding:12px 15px;margin-top:12px;color:var(--muted);font-size:9px;line-height:1.8}.library-tip p{margin:0}
 body.light .project-card{background:linear-gradient(145deg,#fff,#f7f8fb)}
 @media(max-width:760px){.projects-grid{grid-template-columns:1fr}.project-summary,.settings-section,.library-manager-head{align-items:flex-start;flex-direction:column}.settings-controls{width:100%}.settings-controls label{flex:1}.project-actions .small-btn{font-size:8px;padding:8px 6px}}
+
+/* Phase 2 finishing — touch targets and project/library clarity */
+.project-actions .small-btn{min-height:36px}
+.library-files-list .file-row{gap:12px}
+.library-files-list .file-row>button{border:1px solid var(--line);color:#efaaaa}
+.project-card{min-width:0}
+.project-details small{overflow-wrap:anywhere}
+@media(max-width:420px){
+ .project-actions{display:grid;grid-template-columns:1fr 1fr}
+ .project-actions .danger-btn{grid-column:1/-1}
+ .project-summary{padding:13px}
+ .storage-state{white-space:normal}
+}
