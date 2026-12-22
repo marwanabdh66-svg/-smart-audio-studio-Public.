@@ -610,3 +610,11 @@ body.light .pitch-track-canvas{background:#f5f4f9}
 /* Phase 27 — MIDI pattern import control */
 #music-console #importMidiInput{display:none}
 #music-console #importMidiBtn{position:relative}
+
+/* Phase 28 — stereo phase correlation */
+.phase-correlation{margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:13px;background:rgba(255,255,255,.025)}
+.phase-correlation>div:first-child{display:flex;justify-content:space-between;align-items:center}
+.phase-correlation small{font-size:9px;letter-spacing:.08em;color:var(--muted)}
+.phase-correlation b{font-size:18px;color:var(--gold);font-variant-numeric:tabular-nums}
+.correlation-track{height:8px;border-radius:99px;background:linear-gradient(90deg,rgba(239,100,120,.8),rgba(217,185,120,.7),rgba(121,203,183,.8));position:relative;margin:10px 0;overflow:hidden}
+.correlation-track i{display:block;height:100%;width:50%;background:rgba(255,255,255,.92);border-radius:99px;box-shadow:0 0 7px rgba(255,255,255,.5);transition:width .12s}
