@@ -307,3 +307,170 @@ button:hover .ui-icon,.tool-card:hover .ui-icon{transform:scale(1.12)}
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
  .water-drag-drop,.water-trail,.liquid-ripple{display:none!important}
 }
+
+
+
+/* Phase 15 — Midnight Aurora luxury color system */
+:root{
+ --bg:#080b15;
+ --panel:#111827;
+ --panel2:#182236;
+ --line:rgba(190,202,229,.13);
+ --text:#f6f4f0;
+ --muted:#9aa5b8;
+ --gold:#d9b978;
+ --gold2:#f4dfad;
+ --purple:#a995f5;
+ --blue:#83c4f4;
+ --pink:#c99bdc;
+ --teal:#79cbb7;
+ --success:#79cbb7;
+ --warning:#e7bd78;
+ --danger:#e58e9b;
+ --aurora-gold:rgba(217,185,120,.17);
+ --aurora-violet:rgba(143,117,221,.20);
+ --aurora-blue:rgba(100,166,222,.14);
+ --surface-glass:rgba(19,29,47,.78);
+ --shadow-luxe:0 18px 48px rgba(0,0,0,.24);
+}
+body{
+ color:var(--text);
+ background:
+  radial-gradient(ellipse at 82% 7%,var(--aurora-violet),transparent 33%),
+  radial-gradient(ellipse at 12% 26%,var(--aurora-blue),transparent 34%),
+  radial-gradient(ellipse at 52% 105%,var(--aurora-gold),transparent 42%),
+  linear-gradient(145deg,#080b15 0%,#0b1120 48%,#0b101b 100%);
+}
+.ambient-one{background:#8f75dd;opacity:.14}
+.ambient-two{background:#d9b978;opacity:.12}
+.topbar{
+ background:linear-gradient(105deg,rgba(9,14,25,.91),rgba(20,24,43,.82) 55%,rgba(13,22,35,.91));
+ border-bottom-color:rgba(217,185,120,.16);
+ box-shadow:0 10px 36px rgba(0,0,0,.2),inset 0 -1px rgba(255,255,255,.025);
+}
+.brand-mark{
+ border-color:rgba(217,185,120,.58);
+ background:linear-gradient(145deg,rgba(217,185,120,.22),rgba(119,99,175,.20) 54%,#111827);
+ box-shadow:0 0 26px rgba(217,185,120,.13),inset 0 1px rgba(255,255,255,.13);
+}
+.brand small,.eyebrow{color:var(--gold)}
+.hero h1 em{
+ background:linear-gradient(100deg,#f5e3b7 0%,#d9b978 34%,#b8a4f4 72%,#91c9f2 100%);
+ -webkit-background-clip:text;background-clip:text;color:transparent;
+ text-shadow:none;
+}
+.core-disc{
+ background:radial-gradient(circle at 34% 22%,#46516a 0%,#252c43 38%,#111827 70%,#090e18 100%);
+ border-color:rgba(226,198,139,.68);
+ box-shadow:0 0 0 12px rgba(217,185,120,.055),0 0 65px rgba(166,137,226,.19),0 0 95px rgba(217,185,120,.13),inset 0 0 42px rgba(217,185,120,.18);
+}
+.disc-inner{
+ background:radial-gradient(circle at 35% 25%,#34415a,#171e31 70%,#111827);
+ border-color:rgba(217,185,120,.48);
+}
+.disc-inner span,.hero-art .disc-mark{color:var(--gold2)}
+.disc-inner b{background:linear-gradient(110deg,#fff0c8,#d9b978 60%,#bba9f2);-webkit-background-clip:text;background-clip:text;color:transparent}
+.orbit{border-color:rgba(217,185,120,.22)}
+.orbit-b{border-color:rgba(169,149,245,.28)}
+.float-chip{
+ color:#ead9b5;
+ background:linear-gradient(125deg,rgba(31,39,59,.88),rgba(23,31,48,.82));
+ border-color:rgba(193,181,222,.2);
+ box-shadow:0 14px 34px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.07);
+}
+.btn-primary,.play-btn{
+ background:linear-gradient(112deg,#f1dfb2 0%,#d9b978 42%,#b88f58 100%);
+ color:#171a22;
+ box-shadow:0 9px 28px rgba(217,185,120,.20),inset 0 1px rgba(255,255,255,.45);
+}
+.btn-primary:hover,.play-btn:hover{filter:brightness(1.08) saturate(1.05);box-shadow:0 12px 34px rgba(217,185,120,.27)}
+.btn-ghost,.small-btn,.icon-btn,.mobile-menu{
+ background:linear-gradient(135deg,rgba(255,255,255,.065),rgba(153,168,205,.035));
+ border-color:rgba(185,198,224,.16);
+}
+.nav-link:hover,.nav-link.active{
+ color:var(--gold2);
+ background:linear-gradient(120deg,rgba(217,185,120,.12),rgba(169,149,245,.08));
+}
+.nav-link.active{box-shadow:inset 0 -2px 0 var(--gold)}
+.tool-card,.panel,.editor-panel,.multitrack,.music-console,.dj-console,.voice-console,.ai-audio-panel,.settings-section,.diagnostics-section,.mixer-channel,.video-extract-panel{
+ background:linear-gradient(145deg,rgba(25,36,57,.94),rgba(15,23,38,.97) 58%,rgba(17,25,41,.96));
+ border-color:rgba(185,198,224,.13);
+ box-shadow:inset 0 1px rgba(255,255,255,.045),0 13px 35px rgba(0,0,0,.16);
+}
+.tool-card:nth-child(4n+1) .tool-icon{background:linear-gradient(145deg,rgba(217,185,120,.22),rgba(217,185,120,.07));color:#e5c98e}
+.tool-card:nth-child(4n+2) .tool-icon{background:linear-gradient(145deg,rgba(169,149,245,.23),rgba(169,149,245,.07));color:#b8a8f3}
+.tool-card:nth-child(4n+3) .tool-icon{background:linear-gradient(145deg,rgba(131,196,244,.22),rgba(131,196,244,.07));color:#91caf0}
+.tool-card:nth-child(4n) .tool-icon{background:linear-gradient(145deg,rgba(121,203,183,.20),rgba(121,203,183,.06));color:#8bd6c2}
+.tool-card.featured{
+ border-color:rgba(217,185,120,.32);
+ background:linear-gradient(140deg,rgba(63,53,57,.72),rgba(35,37,58,.92) 52%,rgba(18,29,46,.97));
+}
+.gold{background:linear-gradient(145deg,rgba(217,185,120,.22),rgba(217,185,120,.07));color:#e8cb91}
+.purple{background:linear-gradient(145deg,rgba(169,149,245,.22),rgba(169,149,245,.07));color:#b8a8f3}
+.blue{background:linear-gradient(145deg,rgba(131,196,244,.21),rgba(131,196,244,.07));color:#91caf0}
+.pink{background:linear-gradient(145deg,rgba(201,155,220,.20),rgba(201,155,220,.07));color:#d8b1e5}
+.soon{color:#ead19b;background:rgba(217,185,120,.12);border:1px solid rgba(217,185,120,.16)}
+.panel-icon,.file-symbol,.project-card-icon{
+ background:linear-gradient(145deg,rgba(217,185,120,.20),rgba(169,149,245,.10));
+ color:var(--gold2);
+ border:1px solid rgba(217,185,120,.12);
+}
+.wave-area,.track-timeline,.audio-clip,.timeline-ruler{
+ background-color:#0b1423;
+}
+.wave-area{
+ background-image:repeating-linear-gradient(0deg,transparent,transparent 44px,rgba(255,255,255,.035) 45px),linear-gradient(135deg,rgba(169,149,245,.045),rgba(131,196,244,.035)),#0b1423;
+ border-color:rgba(131,196,244,.22);
+}
+.track-led,.pulse,.status-dot{background:var(--teal);box-shadow:0 0 13px rgba(121,203,183,.48)}
+.storage-state:before,.connection-state:before{background:var(--teal);box-shadow:0 0 9px rgba(121,203,183,.55)}
+input[type=range]{accent-color:var(--gold)}
+input[type=range]::-webkit-slider-thumb{box-shadow:0 0 0 4px rgba(217,185,120,.12)}
+.transport{
+ background:linear-gradient(100deg,rgba(13,21,35,.94),rgba(26,29,48,.92),rgba(13,21,35,.94));
+ border-color:rgba(190,202,229,.13);
+}
+.mobile-dock{
+ background:linear-gradient(110deg,rgba(13,20,34,.96),rgba(27,28,47,.95),rgba(13,22,35,.96));
+ border-color:rgba(217,185,120,.18);
+ box-shadow:0 14px 38px rgba(0,0,0,.36),inset 0 1px rgba(255,255,255,.07);
+}
+.mobile-dock button.active{
+ color:var(--gold2);
+ background:linear-gradient(135deg,rgba(217,185,120,.17),rgba(169,149,245,.12));
+ box-shadow:inset 0 0 0 1px rgba(217,185,120,.14);
+}
+.water-drag-drop{
+ background:radial-gradient(ellipse at 28% 22%,rgba(255,255,255,.98),rgba(196,224,255,.84) 13%,rgba(131,196,244,.70) 38%,rgba(169,149,245,.42) 67%,rgba(217,185,120,.16) 88%);
+ border-color:rgba(232,226,255,.72);
+ box-shadow:inset -5px -7px 12px rgba(90,105,190,.18),inset 3px 4px 8px rgba(255,255,255,.55),0 8px 28px rgba(131,196,244,.24);
+}
+.water-trail{background:radial-gradient(circle at 30% 25%,#fff,rgba(131,196,244,.62) 44%,rgba(169,149,245,.14) 80%)}
+.liquid-ripple{background:radial-gradient(circle,rgba(255,255,255,.24) 0 12%,rgba(131,196,244,.17) 38%,rgba(169,149,245,.14) 60%,transparent 72%)}
+::selection{background:rgba(169,149,245,.27);color:#fff}
+body.light{
+ --bg:#f1f2f8;--panel:#fff;--panel2:#f7f7fb;--line:rgba(48,57,83,.12);
+ --text:#20253a;--muted:#68718a;--gold:#a77d3e;--gold2:#8c672e;
+ --purple:#7864c4;--blue:#397fb3;--pink:#9c6cae;--teal:#258b76;
+ background:
+  radial-gradient(ellipse at 82% 7%,rgba(169,149,245,.16),transparent 34%),
+  radial-gradient(ellipse at 12% 26%,rgba(131,196,244,.13),transparent 34%),
+  radial-gradient(ellipse at 52% 105%,rgba(217,185,120,.15),transparent 42%),
+  linear-gradient(145deg,#f7f7fb,#eef0f7 55%,#f8f5ee);
+}
+body.light .topbar{background:rgba(249,249,253,.86);border-color:rgba(48,57,83,.10)}
+body.light .tool-card,body.light .panel,body.light .editor-panel,body.light .multitrack,body.light .music-console,body.light .dj-console,body.light .voice-console,body.light .ai-audio-panel,body.light .settings-section,body.light .diagnostics-section,body.light .mixer-channel,body.light .video-extract-panel{
+ background:linear-gradient(145deg,rgba(255,255,255,.98),rgba(246,247,252,.97));
+ border-color:rgba(48,57,83,.10);
+ box-shadow:inset 0 1px rgba(255,255,255,.9),0 12px 30px rgba(42,49,75,.07);
+}
+body.light .tool-card.featured{background:linear-gradient(140deg,#fff8e9,#f5f2ff 58%,#f2f8fc)}
+body.light .wave-area,body.light .track-timeline{background-color:#e9edf6;background-image:repeating-linear-gradient(0deg,transparent,transparent 44px,rgba(48,57,83,.055) 45px),linear-gradient(135deg,rgba(169,149,245,.06),rgba(131,196,244,.05))}
+body.light .transport,body.light .mobile-dock{background:rgba(249,249,253,.91);border-color:rgba(48,57,83,.10)}
+body.light .mobile-dock button.active{background:linear-gradient(135deg,rgba(217,185,120,.17),rgba(169,149,245,.12))}
+body.light .btn-primary,body.light .play-btn{color:#201b14}
+body.light .float-chip{background:rgba(255,255,255,.84);color:#5d4a2b;border-color:rgba(48,57,83,.12)}
+@media(prefers-reduced-transparency:reduce){
+ .topbar,.mobile-dock,.transport,.float-chip{backdrop-filter:none}
+}
