@@ -156,7 +156,7 @@ function removeSourceFile(item){
 function renderFiles(){const list=$("#fileList");$("#fileCount").textContent=files.length;list.innerHTML="";if(!files.length){list.innerHTML='<div class="empty-list" data-i18n="emptyFiles"></div>';list.firstChild.textContent=words[lang].emptyFiles;return;}files.forEach(item=>{const row=document.createElement("div");row.className="file-row";const symbol=document.createElement("span");symbol.className="file-symbol";symbol.innerHTML=iconMarkup("wave");const info=document.createElement("div");info.className="file-info";const name=document.createElement("b");name.textContent=item.file.name;const size=document.createElement("small");size.textContent=formatBytes(item.file.size);info.append(name,size);const play=document.createElement("button");play.innerHTML=iconMarkup("play");play.title="Play";play.onclick=()=>loadFile(item);const remove=document.createElement("button");remove.innerHTML=iconMarkup("close");remove.title="Remove";remove.onclick=()=>removeSourceFile(item);row.append(symbol,info,play,remove);list.append(row);});}
 function addTrack(item,settings={}){
  const audio=new Audio(item.url);audio.preload="auto";
- const track={id:settings.id||item.id,item,audio,start:Math.max(0,Number(settings.start)||0),sourceOffset:Math.max(0,Number(settings.sourceOffset)||0),clipDuration:Number.isFinite(settings.clipDuration)?Math.max(.05,settings.clipDuration):null,muted:!!settings.muted,solo:!!settings.solo,volume:Number.isFinite(settings.volume)?settings.volume:.8,pan:Number.isFinite(settings.pan)?Math.max(-1,Math.min(1,settings.pan)):0,rate:Number.isFinite(settings.rate)?Math.max(.5,Math.min(2,settings.rate)):1,fadeIn:Number.isFinite(settings.fadeIn)?Math.max(0,settings.fadeIn):0,fadeOut:Number.isFinite(settings.fadeOut)?Math.max(0,settings.fadeOut):0,loop:!!settings.loop,effects:{bass:Number(settings.effects?.bass)||0,mid:Number(settings.effects?.mid)||0,treble:Number(settings.effects?.treble)||0,compression:Number(settings.effects?.compression)||0,reverb:Number(settings.effects?.reverb)||0,echo:Number(settings.effects?.echo)||0,distortion:Number(settings.effects?.distortion)||0},element:null,clip:null,audioContext:null,gainNode:null,panNode:null,sourceNode:null,effectNodes:null,analyser:null};
+ const track={id:settings.id||item.id,item,audio,start:Math.max(0,Number(settings.start)||0),sourceOffset:Math.max(0,Number(settings.sourceOffset)||0),clipDuration:Number.isFinite(settings.clipDuration)?Math.max(.05,settings.clipDuration):null,muted:!!settings.muted,solo:!!settings.solo,volume:Number.isFinite(settings.volume)?settings.volume:.8,pan:Number.isFinite(settings.pan)?Math.max(-1,Math.min(1,settings.pan)):0,rate:Number.isFinite(settings.rate)?Math.max(.5,Math.min(2,settings.rate)):1,fadeIn:Number.isFinite(settings.fadeIn)?Math.max(0,settings.fadeIn):0,fadeOut:Number.isFinite(settings.fadeOut)?Math.max(0,settings.fadeOut):0,loop:!!settings.loop,automation:{gain:Array.isArray(settings.automation?.gain)?settings.automation.gain.map(p=>({time:Number(p.time)||0,value:Number(p.value)||0})):[],pan:Array.isArray(settings.automation?.pan)?settings.automation.pan.map(p=>({time:Number(p.time)||0,value:Number(p.value)||0})):[]},effects:{bass:Number(settings.effects?.bass)||0,mid:Number(settings.effects?.mid)||0,treble:Number(settings.effects?.treble)||0,compression:Number(settings.effects?.compression)||0,reverb:Number(settings.effects?.reverb)||0,echo:Number(settings.effects?.echo)||0,distortion:Number(settings.effects?.distortion)||0},element:null,clip:null,audioContext:null,gainNode:null,panNode:null,sourceNode:null,effectNodes:null,analyser:null};
  audio.volume=track.volume;
  try{
   const context=ensureAudioEngine();
@@ -200,7 +200,7 @@ function updateTrackEffects(t){const n=t?.effectNodes,e=t?.effects,c=t?.audioCon
 function renderEffectControls(){const t=selectedTrack();if(!t)return;["bass","mid","treble","compression","reverb","echo","distortion"].forEach(k=>{const el=$("#fx-"+k),out=$("#fxv-"+k);if(el)el.value=t.effects?.[k]||0;if(out)out.textContent=el?el.value:"0";});}
 function timelineWidth(seconds){return seconds*timelineZoom;}
 function trackDuration(track){const source=Number.isFinite(track.clipDuration)?track.clipDuration:(Number.isFinite(track.audio.duration)?Math.max(.05,track.audio.duration-track.sourceOffset):12);return source/Math.max(.01,track.rate||1);}
-function captureEditState(){return tracks.map(t=>({id:t.id,itemId:t.item.id,start:t.start,sourceOffset:t.sourceOffset,clipDuration:t.clipDuration,muted:t.muted,solo:t.solo,volume:t.volume,pan:t.pan,rate:t.rate,fadeIn:t.fadeIn,fadeOut:t.fadeOut,loop:t.loop,effects:{...t.effects}}));}
+function captureEditState(){return tracks.map(t=>({id:t.id,itemId:t.item.id,start:t.start,sourceOffset:t.sourceOffset,clipDuration:t.clipDuration,muted:t.muted,solo:t.solo,volume:t.volume,pan:t.pan,rate:t.rate,fadeIn:t.fadeIn,fadeOut:t.fadeOut,loop:t.loop,automation:{gain:(t.automation?.gain||[]).map(p=>({...p})),pan:(t.automation?.pan||[]).map(p=>({...p}))},effects:{...t.effects}}));}
 function updateHistoryButtons(){if($("#undoBtn"))$("#undoBtn").disabled=historyIndex<=0;if($("#redoBtn"))$("#redoBtn").disabled=historyIndex<0||historyIndex>=history.length-1;}
 function pushHistory(){
  if(restoringHistory)return;
@@ -390,6 +390,37 @@ $("#applyScaleCorrectionBtn")?.addEventListener("click",applyScalePitchCorrectio
 bindPitchCanvas();
 
 
+
+/* Phase 20 — non-destructive gain and pan automation */
+function automationAt(points,time,fallback){
+ if(!Array.isArray(points)||!points.length)return fallback;
+ const sorted=points;
+ if(time<=sorted[0].time)return sorted[0].value;
+ for(let i=1;i<sorted.length;i++){if(time<=sorted[i].time){const p=sorted[i-1],n=sorted[i],span=n.time-p.time;const k=span>0?(time-p.time)/span:1;return p.value+(n.value-p.value)*k;}}
+ return sorted[sorted.length-1].value;
+}
+function automationValues(track,time){
+ const a=track.automation||{gain:[],pan:[]};
+ return {gain:Math.max(0,Math.min(1.5,automationAt(a.gain,time,track.volume))),pan:Math.max(-1,Math.min(1,automationAt(a.pan,time,track.pan)))};
+}
+function addAutomationPoint(kind){
+ const track=selectedTrack();if(!track){$("#automationStatus").textContent=lang==="ar"?"أضف مساراً أولاً.":"Add a track first.";return;}
+ if(!track.automation)track.automation={gain:[],pan:[]};
+ const value=kind==="gain"?track.volume:track.pan,points=track.automation[kind];
+ const time=Math.max(0,multiTime),existing=points.findIndex(p=>Math.abs(p.time-time)<.04);
+ if(existing>=0)points[existing]={time,value};else points.push({time,value});
+ points.sort((x,y)=>x.time-y.time);pushHistory();
+ $("#automationStatus").textContent=(lang==="ar"?"تم تسجيل نقطة ":"Recorded ")+(kind==="gain"?(lang==="ar"?"مستوى الصوت":"gain"):(lang==="ar"?"توزيع Pan":"pan"))+" @ "+formatTime(time);
+}
+function clearTrackAutomation(){
+ const track=selectedTrack();if(!track)return;
+ track.automation={gain:[],pan:[]};pushHistory();
+ $("#automationStatus").textContent=lang==="ar"?"تم مسح أتمتة المسار المحدد.":"Automation cleared for selected track.";
+}
+$("#recordGainAutomationBtn")?.addEventListener("click",()=>addAutomationPoint("gain"));
+$("#recordPanAutomationBtn")?.addEventListener("click",()=>addAutomationPoint("pan"));
+$("#clearAutomationBtn")?.addEventListener("click",clearTrackAutomation);
+
 /* Phase 19 — real HTDemucs source separation (ONNX Runtime Web) */
 let demucsProcessor=null,demucsLoadingPromise=null;
 function setStemAiStatus(message,progress=null){
@@ -542,7 +573,7 @@ function syncMulti(now){
   const local=multiTime-t.start,clipDur=trackDuration(t),active=local>=0&&local<clipDur;
   const silent=t.muted||(hasSolo&&!t.solo);if(t.gainNode){t.gainNode.gain.value=silent?0:t.volume;t.audio.volume=1;}else{t.audio.volume=t.volume;t.audio.muted=silent;}if(t.panNode)t.panNode.pan.value=t.pan;
   if(active){
-   const sourceTime=t.sourceOffset+Math.max(0,local)*(t.rate||1);if(Math.abs(t.audio.currentTime-sourceTime)>.22)t.audio.currentTime=sourceTime;t.audio.playbackRate=t.rate||1;const fadeIn=t.fadeIn||0,fadeOut=t.fadeOut||0;let envelope=1;if(fadeIn>0&&local<fadeIn)envelope=Math.min(envelope,Math.max(0,local/fadeIn));if(fadeOut>0&&local>clipDur-fadeOut)envelope=Math.min(envelope,Math.max(0,(clipDur-local)/fadeOut));if(t.gainNode)t.gainNode.gain.value=silent?0:t.volume*envelope;
+   const sourceTime=t.sourceOffset+Math.max(0,local)*(t.rate||1);if(Math.abs(t.audio.currentTime-sourceTime)>.22)t.audio.currentTime=sourceTime;t.audio.playbackRate=t.rate||1;const fadeIn=t.fadeIn||0,fadeOut=t.fadeOut||0;let envelope=1;if(fadeIn>0&&local<fadeIn)envelope=Math.min(envelope,Math.max(0,local/fadeIn));if(fadeOut>0&&local>clipDur-fadeOut)envelope=Math.min(envelope,Math.max(0,(clipDur-local)/fadeOut));const automated=automationValues(t,multiTime);if(t.gainNode)t.gainNode.gain.value=silent?0:automated.gain*envelope;if(t.panNode)t.panNode.pan.value=automated.pan;
    if(t.audio.paused)t.audio.play().catch(()=>{});
   }else if(!t.audio.paused)t.audio.pause();
  });
