@@ -14,18 +14,78 @@ $("#langBtn").addEventListener("click",()=>setLanguage(lang==="ar"?"en":"ar"));
 $("#themeBtn").addEventListener("click",()=>document.body.classList.toggle("light"));
 $("#audioInput").addEventListener("change",e=>{[...e.target.files].forEach(addFile);e.target.value="";});
 $("#chooseFile").addEventListener("click",()=>$("#audioInput").click());
-function addFile(file){if(!file.type.startsWith("audio/"))return;const url=URL.createObjectURL(file);const item={file,url,id:crypto.randomUUID?.()||String(Date.now()+Math.random())};files.push(item);renderFiles();loadFile(item);}
-function loadFile(item){if(objectUrl)URL.revokeObjectURL(objectUrl);currentFile=item;objectUrl=item.url;player.src=item.url;$("#trackName").textContent=item.file.name;$("#waveEmpty").hidden=true;$("#waveCanvas").hidden=false;drawWave();player.load();}
+function addFile(file){
+ if(!file.type.startsWith("audio/"))return;
+ const url=URL.createObjectURL(file);
+ const item={file,url,id:crypto.randomUUID?.()||String(Date.now()+Math.random()),peaks:null,waveState:"loading"};
+ files.push(item);renderFiles();loadFile(item);
+ analyzeWaveform(item);
+}
+function loadFile(item){
+ currentFile=item;objectUrl=item.url;player.src=item.url;
+ $("#trackName").textContent=item.file.name;
+ $("#waveEmpty").hidden=true;$("#waveCanvas").hidden=false;
+ drawWave();player.load();
+}
+async function analyzeWaveform(item){
+ const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+ if(!AudioContextClass||item.file.size>40*1024*1024){item.waveState="unavailable";if(currentFile===item)drawWave();return;}
+ let context;
+ try{
+  context=new AudioContextClass();
+  const buffer=await item.file.arrayBuffer();
+  const decoded=await context.decodeAudioData(buffer);
+  const channels=Array.from({length:decoded.numberOfChannels},(_,i)=>decoded.getChannelData(i));
+  const bins=1400, step=Math.max(1,Math.floor(decoded.length/bins)), peaks=[];
+  for(let i=0;i<bins;i++){
+   const start=i*step,end=Math.min(decoded.length,start+step);
+   let low=1,high=-1;
+   for(const channel of channels){
+    for(let j=start;j<end;j++){const sample=channel[j];if(sample<low)low=sample;if(sample>high)high=sample;}
+   }
+   peaks.push([low,high]);
+  }
+  item.peaks=peaks;item.waveState="ready";
+ }catch(error){item.waveState="unavailable";}
+ finally{if(context&&context.close)context.close().catch(()=>{});}
+ if(currentFile===item)drawWave();
+}
 function renderFiles(){const list=$("#fileList");$("#fileCount").textContent=files.length;list.innerHTML="";if(!files.length){list.innerHTML='<div class="empty-list" data-i18n="emptyFiles"></div>';list.firstChild.textContent=words[lang].emptyFiles;return;}files.forEach(item=>{const row=document.createElement("div");row.className="file-row";const symbol=document.createElement("span");symbol.className="file-symbol";symbol.textContent="♫";const info=document.createElement("div");info.className="file-info";const name=document.createElement("b");name.textContent=item.file.name;const size=document.createElement("small");size.textContent=formatBytes(item.file.size);info.append(name,size);const play=document.createElement("button");play.textContent="▶";play.title="Play";play.onclick=()=>loadFile(item);const remove=document.createElement("button");remove.textContent="×";remove.title="Remove";remove.onclick=()=>{const idx=files.indexOf(item);if(idx>=0)files.splice(idx,1);if(currentFile===item){player.pause();player.removeAttribute("src");currentFile=null;$("#trackName").textContent=words[lang].noTrack;$("#waveCanvas").hidden=true;$("#waveEmpty").hidden=false;}URL.revokeObjectURL(item.url);renderFiles();};row.append(symbol,info,play,remove);list.append(row);});}
 function formatBytes(n){if(n<1024)return n+" B";if(n<1048576)return(n/1024).toFixed(1)+" KB";return(n/1048576).toFixed(1)+" MB";}
 function formatTime(s){if(!Number.isFinite(s))return"00:00";const m=Math.floor(s/60),sec=Math.floor(s%60);return String(m).padStart(2,"0")+":"+String(sec).padStart(2,"0");}
-function drawWave(){const canvas=$("#waveCanvas"),ctx=canvas.getContext("2d"),dpr=window.devicePixelRatio||1;canvas.width=canvas.clientWidth*dpr;canvas.height=canvas.clientHeight*dpr;ctx.scale(dpr,dpr);const w=canvas.clientWidth,h=canvas.clientHeight;ctx.clearRect(0,0,w,h);const bars=Math.max(90,Math.floor(w/4));for(let i=0;i<bars;i++){const x=i*w/bars;const amp=(.12+Math.abs(Math.sin(i*.19)*Math.cos(i*.071))*.68+Math.random()*.15)*(h*.42);ctx.fillStyle=i/bars<(player.currentTime/(player.duration||1))?"#d8b56a":"#7869a9";ctx.globalAlpha=.8;ctx.fillRect(x,h/2-amp,2,amp*2);}ctx.globalAlpha=1;}
+function drawWave(){
+ const canvas=$("#waveCanvas"),ctx=canvas.getContext("2d"),dpr=window.devicePixelRatio||1;
+ const w=canvas.clientWidth,h=canvas.clientHeight;
+ if(!w||!h)return;
+ canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+ ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+ ctx.strokeStyle="rgba(151,164,190,.10)";ctx.lineWidth=1;
+ for(let y=h*.25;y<h;y+=h*.25){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
+ const peaks=currentFile&&currentFile.peaks;
+ if(!peaks){
+  ctx.strokeStyle="#7869a9";ctx.globalAlpha=.65;ctx.beginPath();ctx.moveTo(0,h/2);ctx.lineTo(w,h/2);ctx.stroke();ctx.globalAlpha=1;
+  ctx.fillStyle="#8792a8";ctx.font="11px sans-serif";ctx.textAlign="center";
+  ctx.fillText(currentFile&&currentFile.waveState==="loading"?(lang==="ar"?"جارٍ تحليل الموجة الصوتية…":"Analyzing audio waveform…"):(lang==="ar"?"تعذّر تحليل الموجة — التشغيل متاح":"Waveform unavailable — playback is ready"),w/2,h-16);
+ }else{
+  const played=player.duration?Math.max(0,Math.min(1,player.currentTime/player.duration)):0;
+  const mid=h/2,scale=h*.44,barWidth=Math.max(1,w/peaks.length*.72);
+  for(let i=0;i<peaks.length;i++){
+   const x=i*w/peaks.length,low=peaks[i][0],high=peaks[i][1];
+   const top=mid-high*scale,bottom=mid-low*scale;
+   ctx.fillStyle=i/peaks.length<=played?"#d9b66d":"#8271b4";
+   ctx.globalAlpha=i/peaks.length<=played?.98:.78;
+   ctx.fillRect(x,top,barWidth,Math.max(1,bottom-top));
+  }
+  ctx.globalAlpha=1;
+  const x=played*w;ctx.strokeStyle="#f5e3b8";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x,8);ctx.lineTo(x,h-8);ctx.stroke();
+ }
+}
 function togglePlay(){if(!player.src)return;if(player.paused)player.play();else player.pause();}
 $("#playBtn").addEventListener("click",togglePlay);$("#playTop").addEventListener("click",togglePlay);
 player.addEventListener("play",()=>{$("#playBtn").textContent="Ⅱ";$("#playTop").innerHTML="Ⅱ <span>"+words[lang].play+"</span>";});
 player.addEventListener("pause",()=>{$("#playBtn").textContent="▶";$("#playTop").innerHTML="▶ <span>"+words[lang].play+"</span>";});
 player.addEventListener("loadedmetadata",()=>{$("#duration").textContent=formatTime(player.duration);$("#currentTime").textContent="00:00";$("#seekBar").value=0;});
-player.addEventListener("timeupdate",()=>{$("#currentTime").textContent=formatTime(player.currentTime);$("#seekBar").value=player.duration?player.currentTime/player.duration*1000:0;});
+player.addEventListener("timeupdate",()=>{$("#currentTime").textContent=formatTime(player.currentTime);$("#seekBar").value=player.duration?player.currentTime/player.duration*1000:0;if(currentFile&&currentFile.peaks)drawWave();});
 $("#seekBar").addEventListener("input",e=>{if(player.duration)player.currentTime=Number(e.target.value)/1000*player.duration;});
 $("#volume").addEventListener("input",e=>player.volume=Number(e.target.value));
 $("#backBtn").addEventListener("click",()=>player.currentTime=Math.max(0,player.currentTime-5));
