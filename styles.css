@@ -606,3 +606,7 @@ body.light .pitch-track-canvas{background:#f5f4f9}
 .track-group-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--line);border-radius:13px;background:rgba(255,255,255,.025)}
 .track-group-row b{min-width:110px;flex:1}.track-group-row input[type=range]{width:min(220px,35vw)}.track-group-row small{min-width:42px;color:var(--gold)}
 @media(max-width:640px){.track-groups-panel{padding:14px}.track-group-row{gap:8px}.track-group-row input[type=range]{width:100%;order:3}.track-group-select{max-width:100%;width:100%}}
+
+/* Phase 27 — MIDI pattern import control */
+#music-console #importMidiInput{display:none}
+#music-console #importMidiBtn{position:relative}
