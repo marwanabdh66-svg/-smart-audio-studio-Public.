@@ -44,6 +44,8 @@ jobs:
         run: npm run copy:web
       - name: Generate Android project
         run: npx cap add android
+      - name: Generate custom Android launcher icons
+        run: node scripts/generate-android-icons.mjs
       - name: Sync Android project
         run: npx cap sync android
       - name: Add Android audio permissions
