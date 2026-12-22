@@ -181,3 +181,8 @@ body.light .project-card{background:linear-gradient(145deg,#fff,#f7f8fb)}
 .track-timeline{min-width:900px}
 .audio-clip{touch-action:none}
 @media(max-width:760px){.edit-toolbar{padding:10px}.edit-actions .small-btn{flex:1;font-size:8px;padding:8px 7px}.zoom-label{width:100%;margin:0}.zoom-label input{flex:1}.track-timeline{min-width:720px}}
+
+.multi-seek-row{display:flex;align-items:center;gap:10px;padding:9px 3px;color:var(--muted);font-size:9px}
+.multi-seek-row input{flex:1;min-width:0}
+#multiClockTop{font-variant-numeric:tabular-nums;color:var(--gold2);min-width:42px;text-align:end}
+.timeline-ruler{cursor:crosshair}
