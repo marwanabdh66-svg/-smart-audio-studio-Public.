@@ -55,7 +55,7 @@ jobs:
           p = Path('android/app/src/main/AndroidManifest.xml')
           s = p.read_text()
           permissions = '''\n    <uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />'''
-          s, count = re.subn(r'(<manifest\\b[^>]*>)', r'\\1' + permissions, s, count=1)
+          s, count = re.subn(r'(<manifest\b[^>]*>)', r'\1' + permissions, s, count=1)
           if count != 1:
               raise SystemExit('Could not patch AndroidManifest.xml')
           p.write_text(s)
