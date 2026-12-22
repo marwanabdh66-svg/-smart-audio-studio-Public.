@@ -212,6 +212,10 @@
 </div>
 <section class="panel channel-strip-panel"><div class="mixer-panel-head"><div><span class="eyebrow">CHANNEL STRIPS</span><h2 data-i18n="trackChannels">قنوات المسارات</h2><p data-i18n="trackChannelsHint">مستوى الإشارة وPan والتحكم السريع لكل مسار.</p></div><button class="small-btn" id="refreshMixerBtn" data-i18n="refreshChannels">تحديث القنوات</button></div><div id="mixerChannels" class="mixer-channels"><div class="empty-list" data-i18n="mixerEmpty">أضف مسارات صوتية لعرض قنوات المزج.</div></div></section>
 <section class="panel mix-guidance"><div><span class="eyebrow">MIX CHECK</span><h2 data-i18n="mixCheck">فحص مستوى المزج</h2><p data-i18n="mixCheckText">حافظ على مساحة آمنة قبل التصدير، وتجنب وصول المؤشر إلى الصفر باستمرار.</p></div><div class="mix-check-status" id="mixCheckStatus" role="status" data-i18n="mixWaiting">بانتظار تشغيل الصوت</div></section>
+
+<section class="panel automation-panel"><div class="mixer-panel-head"><div><span class="eyebrow">AUTOMATION / 20</span><h2>أتمتة مستوى الصوت والتوزيع</h2><p>حرّك مؤشر التشغيل، اضبط مستوى المسار وPan، ثم سجّل نقاطاً زمنية. تُحفظ النقاط ضمن المشروع ويمكن التراجع عنها.</p></div><span class="spectrum-tag">GAIN · PAN</span></div>
+<div class="automation-actions"><button class="small-btn" id="recordGainAutomationBtn" type="button">تسجيل نقطة مستوى الصوت</button><button class="small-btn" id="recordPanAutomationBtn" type="button">تسجيل نقطة Pan</button><button class="small-btn danger-btn" id="clearAutomationBtn" type="button">مسح الأتمتة للمسار</button></div>
+<p id="automationStatus" class="mixer-caveat" role="status" aria-live="polite">اختر مساراً من محرر الصوت. نقاط الأتمتة تُسجّل وفق موضع مؤشر التشغيل الحالي.</p></section>
 </section>
   <section class="view" id="view-library">
    <div class="page-head"><div><span class="eyebrow">SOUND LIBRARY / 11</span><h1 data-i18n="library">مكتبة الصوتيات</h1><p data-i18n="librarySub">إدارة ملفاتك الصوتية وتصديرها وحفظ نسخة احتياطية من مشروعك.</p></div><button class="btn btn-primary" data-go="editor"><svg class="ui-icon"><use href="#i-plus"/></svg> <span data-i18n="addFiles">إضافة ملفات</span></button></div>
