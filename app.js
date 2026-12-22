@@ -210,7 +210,19 @@ function openStudioDB(){
  });
 }
 function projectTransaction(mode="readonly"){return studioDB.transaction("projects",mode).objectStore("projects");}
-function dbRequest(request){return new Promise((resolve,reject)=>{request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});}
+function dbRequest(request){
+ return new Promise((resolve,reject)=>{
+  const tx=request.transaction;let result,requestDone=false,transactionDone=false,failed=false;
+  const fail=error=>{if(failed)return;failed=true;reject(error||new Error("IndexedDB request failed"));};
+  request.onsuccess=()=>{result=request.result;requestDone=true;if(transactionDone&&!failed)resolve(result);};
+  request.onerror=()=>fail(request.error);
+  if(tx){
+   tx.oncomplete=()=>{transactionDone=true;if(requestDone&&!failed)resolve(result);};
+   tx.onabort=()=>fail(tx.error||new Error("IndexedDB transaction aborted"));
+   tx.onerror=()=>fail(tx.error||new Error("IndexedDB transaction failed"));
+  }
+ });
+}
 async function getAllProjects(){return dbRequest(projectTransaction().getAll());}
 async function getProject(id){return dbRequest(projectTransaction().get(id));}
 async function putProject(project){return dbRequest(projectTransaction("readwrite").put(project));}
@@ -279,12 +291,14 @@ async function createProject(){
  await putProject(project);await openProject(project.id);
 }
 async function renameProject(id){
+ await saveActiveProject();
  const project=await getProject(id);if(!project)return;
  const name=prompt(words[lang].renamePrompt,project.name);if(name===null||!name.trim())return;
  project.name=name.trim();project.updatedAt=Date.now();await putProject(project);renderProjects();renderLibraryFiles();
 }
 async function removeProject(id){
  if(!confirm(words[lang].confirmDelete))return;
+ await saveActiveProject();
  await deleteProjectRecord(id);
  if(activeProjectId===id){clearWorkspaceFiles();activeProjectId=null;try{localStorage.removeItem("sas-active-project");}catch(error){}}
  renderProjects();renderLibraryFiles();
@@ -298,7 +312,7 @@ function clearWorkspaceFiles(){
  renderFiles();renderTracks();projectLoading=false;
 }
 async function openProject(id){
- if(id===activeProjectId)return;
+ if(id===activeProjectId){navigate("editor");return;}
  await saveActiveProject();
  const project=await getProject(id);if(!project)return;
  clearWorkspaceFiles();projectLoading=true;activeProjectId=id;
