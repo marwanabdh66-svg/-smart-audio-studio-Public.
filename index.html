@@ -182,6 +182,11 @@
 <button class="ai-stem-card" data-stem="bass"><span><svg class="ui-icon"><use href="#i-wave"/></svg></span><b data-i18n="bassStem">طبقة الترددات المنخفضة</b><small data-i18n="bassStemHint">مرشح Low-pass تقريبي للجهير.</small></button>
 <button class="ai-stem-card" data-stem="mid"><span><svg class="ui-icon"><use href="#i-mixer"/></svg></span><b data-i18n="midStem">طبقة الترددات الوسطى</b><small data-i18n="midStemHint">مرشح نطاقي تقريبي للأصوات الوسطى.</small></button>
 <button class="ai-stem-card" data-stem="high"><span><svg class="ui-icon"><use href="#i-wave"/></svg></span><b data-i18n="highStem">طبقة الترددات العالية</b><small data-i18n="highStemHint">مرشح High-pass تقريبي للترددات العالية.</small></button></div>
+
+<div class="demucs-workspace panel"><div class="ai-audio-head"><div><span class="eyebrow">HTDEMUCS / ONNX AI</span><h2>فصل احترافي إلى أربعة مسارات</h2><p>نموذج HTDemucs حقيقي يعمل محلياً داخل المتصفح: غناء، طبول، جهير، وآلات أخرى.</p></div><span class="ai-chip">AI MODEL</span></div>
+<div class="demucs-actions"><button class="btn btn-primary" id="runDemucsBtn" type="button">تشغيل فصل الذكاء الاصطناعي</button><span class="muted">لا يتم رفع ملفك الصوتي إلى خادم.</span></div>
+<progress id="demucsProgress" max="100" value="0" hidden></progress><p id="demucsStatus" class="ai-process-status" role="status" aria-live="polite">يتطلب تنزيل نموذج بحجم يقارب 172 ميغابايت أول مرة، واتصال إنترنت لتنزيل المحرك والنموذج.</p>
+<p class="ai-warning">تنبيه للأجهزة الضعيفة: قد يستغرق التحليل وقتاً طويلاً أو يفشل بسبب الذاكرة. الحد الحالي 30MB و3 دقائق لكل ملف. التنفيذ عبر WASM أحادي الخيط، وليس تسريعاً مضموناً على GPU. الملفات الأصلية لا تُستبدل.</p></div>
 <div class="ai-process-footer"><span id="aiProcessStatus" role="status" aria-live="polite" data-i18n="aiReady">اختر ملفاً وأداة للبدء. ستُحفظ النتائج كملفات مستقلة في مشروعك.</span><span data-i18n="wavOutput">الإخراج WAV</span></div>
 <p class="ai-warning" data-i18n="stemWarning">هذه ليست نماذج فصل AI حقيقية. إنها تقنيات Mid/Side ومرشحات ترددية بسيطة، ولا تفصل الغناء والآلات بدقة احترافية.</p></section>
 <div class="ai-speech-grid">
