@@ -217,8 +217,9 @@
 <div class="automation-actions"><button class="small-btn" id="recordGainAutomationBtn" type="button">تسجيل نقطة مستوى الصوت</button><button class="small-btn" id="recordPanAutomationBtn" type="button">تسجيل نقطة Pan</button><button class="small-btn danger-btn" id="clearAutomationBtn" type="button">مسح الأتمتة للمسار</button></div>
 <p id="automationStatus" class="mixer-caveat" role="status" aria-live="polite">اختر مساراً من محرر الصوت. نقاط الأتمتة تُسجّل وفق موضع مؤشر التشغيل الحالي.</p></section>
 
-<section class="panel render-panel"><div class="mixer-panel-head"><div><span class="eyebrow">OFFLINE RENDER / 21</span><h2>رندر المشروع متعدد المسارات</h2><p>اجمع المقاطع حسب مواقعها الزمنية مع مستوى الصوت وPan وMute وSolo والتلاشي ونقاط الأتمتة.</p></div><span class="spectrum-tag">WAV</span></div>
-<div class="render-actions"><button class="btn btn-primary" id="renderProjectMixBtn" type="button">رندر وتنزيل المشروع كاملاً</button><span class="muted">ستيريو · 44.1 kHz · 16-bit</span></div>
+<section class="panel render-panel"><div class="mixer-panel-head"><div><span class="eyebrow">OFFLINE RENDER / 21</span><h2>تصدير الماستر بجودة أعلى</h2><p>اجمع المقاطع حسب مواقعها الزمنية مع الأتمتة، واضبط القمم واختر دقة WAV النهائية.</p></div><span class="spectrum-tag">WAV</span></div>
+<div class="render-mastering-options"><label><input type="checkbox" id="renderNormalize" checked> ضبط قمة الصوت إلى ‎-1 dBFS‎</label><label><input type="checkbox" id="renderLimiter" checked> ضغط ديناميكي خفيف للحماية من القمم</label><label>عمق البت <select id="renderBitDepth"><option value="16">16-bit</option><option value="24" selected>24-bit</option></select></label></div>
+<div class="render-actions"><button class="btn btn-primary" id="renderProjectMixBtn" type="button">رندر وتنزيل المشروع كاملاً</button><span class="muted">ستيريو · 44.1 kHz · WAV PCM</span></div>
 <p id="renderProjectMixStatus" class="mixer-caveat" role="status" aria-live="polite">يتم الرندر دون تسجيل خرج السماعات، ويمكنك مواصلة العمل بعد اكتماله.</p></section>
 </section>
   <section class="view" id="view-library">
