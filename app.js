@@ -391,6 +391,53 @@ bindPitchCanvas();
 
 
 
+
+/* Phase 21 — offline timeline rendering */
+async function renderProjectMix(){
+ const button=$("#renderProjectMixBtn"),status=$("#renderProjectMixStatus");
+ if(!tracks.length){if(status)status.textContent=lang==="ar"?"أضف مسارات إلى المشروع أولاً.":"Add tracks to the project first.";return;}
+ if(button)button.disabled=true;
+ try{
+  stopMulti();
+  if(status)status.textContent=lang==="ar"?"جارٍ تجهيز المسارات والرندر…":"Preparing tracks and rendering…";
+  const solo=tracks.some(t=>t.solo),active=tracks.filter(t=>!t.muted&&(!solo||t.solo));
+  if(!active.length)throw new Error(lang==="ar"?"لا توجد مسارات مسموعة؛ تحقق من Mute وSolo.":"No audible tracks. Check mute and solo states.");
+  const decoded=new Map();let duration=0;
+  for(const t of active){
+   let buffer=decoded.get(t.item.id);
+   if(!buffer){buffer=await decodeItem(t.item);decoded.set(t.item.id,buffer);}
+   const sourceDuration=Math.max(0,buffer.duration-t.sourceOffset);
+   const clipSourceDuration=Number.isFinite(t.clipDuration)?Math.min(t.clipDuration,sourceDuration):sourceDuration;
+   const clipSeconds=clipSourceDuration/Math.max(.01,t.rate||1);
+   duration=Math.max(duration,t.start+clipSeconds);
+  }
+  if(!Number.isFinite(duration)||duration<=0||duration>1200)throw new Error(lang==="ar"?"مدة المشروع تتجاوز الحد الآمن (20 دقيقة).":"Project exceeds the safe 20-minute render limit.");
+  const sampleRate=44100,total=Math.ceil(duration*sampleRate),Offline=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+  if(!Offline)throw new Error("OfflineAudioContext unavailable");
+  const context=new Offline(2,total,sampleRate);
+  for(const t of active){
+   const buffer=decoded.get(t.item.id),source=context.createBufferSource();source.buffer=buffer;source.playbackRate.value=t.rate||1;
+   const gain=context.createGain(),pan=context.createStereoPanner?context.createStereoPanner():null;
+   const sourceDuration=Math.max(.01,Math.min(Number.isFinite(t.clipDuration)?t.clipDuration:buffer.duration-t.sourceOffset,buffer.duration-t.sourceOffset));
+   const clipSeconds=sourceDuration/Math.max(.01,t.rate||1),end=t.start+clipSeconds,automation=t.automation||{gain:[],pan:[]};
+   const gainAt=automationValues(t,t.start).gain;
+   gain.gain.setValueAtTime(gainAt,t.start);
+   (automation.gain||[]).filter(p=>p.time>t.start&&p.time<end).sort((x,y)=>x.time-y.time).forEach(p=>gain.gain.linearRampToValueAtTime(Math.max(0,Math.min(1.5,p.value)),p.time));
+   if(t.fadeIn>0){gain.gain.setValueAtTime(0,t.start);gain.gain.linearRampToValueAtTime(gainAt,Math.min(end,t.start+t.fadeIn));}
+   if(t.fadeOut>0){const fadeStart=Math.max(t.start,end-t.fadeOut);gain.gain.setValueAtTime(automationAt(automation.gain,fadeStart,t.volume),fadeStart);gain.gain.linearRampToValueAtTime(0,end);}
+   if(pan){pan.pan.setValueAtTime(automationValues(t,t.start).pan,t.start);(automation.pan||[]).filter(p=>p.time>t.start&&p.time<end).sort((x,y)=>x.time-y.time).forEach(p=>pan.pan.linearRampToValueAtTime(Math.max(-1,Math.min(1,p.value)),p.time));}
+   source.connect(gain);if(pan){gain.connect(pan);pan.connect(context.destination);}else gain.connect(context.destination);
+   source.start(t.start,t.sourceOffset,sourceDuration);
+  }
+  const rendered=await context.startRendering(),blob=encodeWav(rendered),file=new File([blob],"SMART-AUDIO-STUDIO-mix.wav",{type:"audio/wav"});
+  const url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download=file.name;link.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
+  await addFile(file);
+  if(status)status.textContent=lang==="ar"?"اكتمل رندر المشروع إلى WAV ستيريو 16-bit / 44.1 kHz، وتم تنزيله وإضافته للمشروع.":"Project rendered to stereo 16-bit / 44.1 kHz WAV, downloaded and added to the project.";
+ }catch(error){console.error("Offline render failed",error);if(status)status.textContent=(lang==="ar"?"تعذر رندر المشروع: ":"Project render failed: ")+(error.message||String(error));}
+ finally{if(button)button.disabled=false;}
+}
+$("#renderProjectMixBtn")?.addEventListener("click",renderProjectMix);
+
 /* Phase 20 — non-destructive gain and pan automation */
 function automationAt(points,time,fallback){
  if(!Array.isArray(points)||!points.length)return fallback;
