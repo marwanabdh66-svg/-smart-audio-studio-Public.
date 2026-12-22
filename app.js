@@ -528,6 +528,45 @@ async function normalizeSelectedLoudness(){
  finally{if(button)button.disabled=false;}
 }
 
+
+/* Phase 30 — audio quality diagnostics and CSV report */
+let latestAudioQualityReport=null;
+function renderQualityFileOptions(){
+ const select=$("#qualitySourceSelect");if(!select)return;const old=select.value;select.innerHTML="";
+ const empty=document.createElement("option");empty.value="";empty.textContent=lang==="ar"?"— اختر ملفاً —":"— Choose a file —";select.append(empty);
+ files.forEach(item=>{const option=document.createElement("option");option.value=item.id;option.textContent=item.file.name;select.append(option);});
+ if(files.some(f=>f.id===old))select.value=old;else if(files.length)select.value=files[0].id;
+}
+function formatDb(v){return v>0?String(v):v<=0?String(v.toFixed(2)):"—";}
+async function analyzeAudioQuality(){
+ const item=files.find(f=>f.id===$("#qualitySourceSelect")?.value),status=$("#qualityStatus"),button=$("#analyzeQualityBtn");
+ if(!item){if(status)status.textContent=lang==="ar"?"اختر ملفاً صوتياً أولاً.":"Choose an audio file first.";return;}
+ if(item.file.size>50*1024*1024){if(status)status.textContent=lang==="ar"?"الحد الأقصى للتحليل 50MB.":"Analysis limit is 50 MB.";return;}
+ if(button)button.disabled=true;
+ try{
+  if(status)status.textContent=lang==="ar"?"جارٍ فك الصوت وتحليل العينات…":"Decoding and analyzing audio samples…";
+  const buffer=await decodeItem(item);let peak=0,sum=0,clip=0,silence=0,total=0,dc=0;
+  const channels=Array.from({length:buffer.numberOfChannels},(_,ch)=>buffer.getChannelData(ch));
+  for(const channel of channels){let channelDc=0;for(let i=0;i<channel.length;i++){const v=channel[i],abs=Math.abs(v);if(abs>peak)peak=abs;sum+=v*v;channelDc+=v;if(abs>=.999)clip++;if(abs<.001)silence++;total++;}dc+=channelDc/channel.length;}
+  const rms=Math.sqrt(sum/Math.max(1,total)),peakDb=20*Math.log10(Math.max(peak,1e-9)),rmsDb=20*Math.log10(Math.max(rms,1e-9)),crest=20*Math.log10(Math.max(peak,1e-9)/Math.max(rms,1e-9)),clipPercent=clip/Math.max(1,total)*100,silencePercent=silence/Math.max(1,total)*100,dcOffset=dc/channels.length;
+  let correlation=null;
+  if(channels.length>=2){let cross=0,l2=0,r2=0;const l=channels[0],r=channels[1],stride=Math.max(1,Math.floor(l.length/200000));for(let i=0;i<Math.min(l.length,r.length);i+=stride){cross+=l[i]*r[i];l2+=l[i]*l[i];r2+=r[i]*r[i];}correlation=l2&&r2?cross/Math.sqrt(l2*r2):0;}
+  latestAudioQualityReport={file:item.file.name,duration:buffer.duration,sampleRate:buffer.sampleRate,channels:buffer.numberOfChannels,samples:total,peakDb,rmsDb,crest,clip,clipPercent,silencePercent,dcOffset,correlation};
+  const host=$("#qualityReadout");if(host){host.innerHTML="";const rows=[["Peak",peakDb.toFixed(2)+" dBFS"],["RMS",rmsDb.toFixed(2)+" dBFS"],["Crest factor",crest.toFixed(2)+" dB"],["Clipped samples",clip+" ("+clipPercent.toFixed(4)+"%)"],["Silence estimate",silencePercent.toFixed(2)+"%"],["DC offset",dcOffset.toFixed(6)],["Duration",buffer.duration.toFixed(2)+" s"],["Sample rate",buffer.sampleRate+" Hz"],["Channels",String(buffer.numberOfChannels)],["Stereo correlation",correlation===null?"N/A":correlation.toFixed(3)]];rows.forEach(([label,value])=>{const cell=document.createElement("div"),small=document.createElement("small"),bold=document.createElement("b");small.textContent=label;bold.textContent=value;cell.append(small,bold);host.append(cell);});}
+  if(status)status.textContent=lang==="ar"?"اكتمل تحليل جودة الملف. القيم مبنية على عينات PCM بعد فك الترميز.":"Audio quality analysis complete. Values are calculated from decoded PCM samples.";
+ }catch(error){console.error("Audio quality analysis failed",error);if(status)status.textContent=(lang==="ar"?"تعذر التحليل: ":"Analysis failed: ")+(error.message||String(error));}
+ finally{if(button)button.disabled=false;}
+}
+function exportAudioQualityCsv(){
+ if(!latestAudioQualityReport){if($("#qualityStatus"))$("#qualityStatus").textContent=lang==="ar"?"حلل ملفاً أولاً.":"Analyze a file first.";return;}
+ const r=latestAudioQualityReport,rows=[["Metric","Value"],["File",r.file],["Duration (s)",r.duration],["Sample rate (Hz)",r.sampleRate],["Channels",r.channels],["Peak (dBFS)",r.peakDb],["RMS (dBFS)",r.rmsDb],["Crest factor (dB)",r.crest],["Clipped samples",r.clip],["Clipped samples (%)",r.clipPercent],["Silence estimate (%)",r.silencePercent],["DC offset",r.dcOffset],["Stereo correlation",r.correlation??"N/A"]];
+ const csv="\uFEFF"+rows.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\r\n"),blob=new Blob([csv],{type:"text/csv;charset=utf-8"});downloadBlob(blob,"SMART-AUDIO-STUDIO-QUALITY-REPORT.csv");
+}
+$("#analyzeQualityBtn")?.addEventListener("click",analyzeAudioQuality);
+$("#exportQualityCsvBtn")?.addEventListener("click",exportAudioQualityCsv);
+$("#refreshQualityFilesBtn")?.addEventListener("click",renderQualityFileOptions);
+renderQualityFileOptions();
+
 /* Phase 29 — batch two-pass loudness normalization */
 async function normalizeFileTwoPass(item,targetI,targetTP){
  const measurement=await runFFmpegLoudnessAnalysis(item,targetI,targetTP),ff=await getFFmpeg(),token="batch_"+Date.now()+"_"+Math.random().toString(36).slice(2);
