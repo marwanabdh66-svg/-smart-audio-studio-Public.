@@ -197,3 +197,13 @@ body.light .project-card{background:linear-gradient(145deg,#fff,#f7f8fb)}
 .edit-actions .small-btn{white-space:normal}
 @media(max-width:760px){.edit-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.edit-actions .small-btn{min-width:0}.history-actions{display:flex;flex-wrap:wrap}.history-actions .small-btn{flex:1}}
 body.light .track-controls .track-pan{accent-color:#7860c4}
+
+/* Phase 4 — advanced local audio tools */
+.advanced-audio-tools{margin:14px 0;padding:15px;background:linear-gradient(145deg,#151e2d,#0b1220)}
+.advanced-tools-head{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:12px}.advanced-tools-head b{font-size:12px;color:var(--gold2)}
+.advanced-tools-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-items:end}
+.advanced-tools-grid label{display:grid;gap:6px;font-size:9px;color:var(--muted)}.advanced-tools-grid input{width:100%;min-width:0;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--text)}
+.advanced-audio-tools p{font-size:9px;color:var(--muted);line-height:1.8;margin:10px 0 0}.advanced-audio-tools #processStatus{color:#78d5a5}
+.track-speed{grid-column:1/-1;width:100%;accent-color:var(--blue)}
+@media(max-width:760px){.advanced-tools-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.advanced-tools-head{align-items:flex-start;flex-direction:column}.advanced-audio-tools{padding:11px}}
+body.light .advanced-audio-tools{background:linear-gradient(145deg,#fff,#f3f5fa)}
