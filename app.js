@@ -87,6 +87,7 @@ player.addEventListener("pause",()=>{$("#playBtn").textContent="▶";$("#playTop
 player.addEventListener("loadedmetadata",()=>{$("#duration").textContent=formatTime(player.duration);$("#currentTime").textContent="00:00";$("#seekBar").value=0;});
 player.addEventListener("timeupdate",()=>{$("#currentTime").textContent=formatTime(player.currentTime);$("#seekBar").value=player.duration?player.currentTime/player.duration*1000:0;if(currentFile&&currentFile.peaks)drawWave();});
 $("#seekBar").addEventListener("input",e=>{if(player.duration)player.currentTime=Number(e.target.value)/1000*player.duration;});
+$("#waveCanvas").addEventListener("pointerdown",e=>{if(!player.duration)return;const rect=e.currentTarget.getBoundingClientRect();const ratio=Math.max(0,Math.min(1,(e.clientX-rect.left)/rect.width));player.currentTime=ratio*player.duration;});
 $("#volume").addEventListener("input",e=>player.volume=Number(e.target.value));
 $("#backBtn").addEventListener("click",()=>player.currentTime=Math.max(0,player.currentTime-5));
 $("#forwardBtn").addEventListener("click",()=>player.currentTime=Math.min(player.duration||0,player.currentTime+5));
