@@ -1,34 +1,39 @@
 # SMART AUDIO STUDIO
 
-استوديو صوتيات ذكي مجاني ومفتوح المصدر قدر الإمكان، يعمل على المتصفح والهاتف والكمبيوتر.
+استوديو صوتيات مجاني ومفتوح المصدر قدر الإمكان، يعمل على المتصفح والهاتف والكمبيوتر.
 
 ## تشغيل المشروع
-- افتح `index.html locally in a modern browser, or serve this folder with any static web server.
-- The app supports importing audio files locally, playback, seeking, volume control, drag-and-drop, and a session file list.
-- No audio file is uploaded to a server.
+- افتح الموقع عبر متصفح حديث أو استضف ملفات هذا المستودع على خدمة صفحات ثابتة.
+- استورد ملفات الصوت من جهازك؛ لا يتم رفع الصوت إلى خادم.
+- يدعم الإصدار الحالي الاستماع، التنقل داخل الموجة، والتحكم في مستوى الصوت.
+- محرر المسارات المتعددة يدعم إضافة مسارات مستقلة، تشغيلها معاً، تحريك المقاطع أفقياً، وكتم المسارات أو عزلها والتحكم بمستوى كل مسار.
+- بيانات الملفات والمسارات تبقى في جلسة المتصفح الحالية؛ لا يوجد بعد حفظ دائم للمشاريع.
 
-## المرحلة الأولى
-- Premium responsive interface with Arabic RTL and English LTR.
-- Navigation between studio areas.
-- Local audio import and playback foundation.
-- PWA manifest and basic service worker cache.
+## الوظائف المنفذة
+- واجهة متجاوبة عربية RTL وإنجليزية LTR.
+- هوية بصرية داكنة مع وضع فاتح.
+- استيراد ملفات صوتية محلياً والسحب والإفلات.
+- تحليل الموجة الصوتية الحقيقية محلياً باستخدام Web Audio API (مع حد حجم 40MB للتحليل).
+- تشغيل وإيقاف وتنقل داخل الملف.
+- محرر مسارات متعددة أساسي مع تشغيل متزامن، مواضع مقاطع، volume، mute وsolo.
+- PWA manifest وservice worker cache.
+
+## قيد الإصدار الحالي
+القص غير الهدّام، التقسيم، التلاشي، المؤثرات، حفظ المشروع، التصدير، automation والمزج المتقدم لم تنفذ بعد. لا تُعرض على أنها وظائف متاحة.
 
 ## خارطة الطريق
-1. Project foundation and visual identity.
-2. Main studio workspace and project management.
-3. Multitrack audio editor.
-4. Advanced editing tools.
-5. Audio effects.
-6. Music production and MIDI.
-7. DJ studio.
-8. Voice and podcast tools.
-9. AI audio tools (where practical and transparently labelled).
-10. Mixing and mastering.
-11. Audio library and export.
-12. Testing, accessibility, performance and release.
-
-## Important
-Features not implemented yet are explicitly labelled "قريباً". No fake processing, cloud uploads, subscriptions, or sales are represented as active features.
+1. تأسيس المشروع والهوية البصرية.
+2. مساحة العمل وإدارة المشاريع.
+3. محرر صوت متعدد المسارات.
+4. تحرير صوت متقدم.
+5. مؤثرات صوتية.
+6. صناعة الموسيقى وMIDI.
+7. DJ Studio.
+8. التسجيل والبودكاست.
+9. أدوات صوت بالذكاء الاصطناعي.
+10. Mixing & Mastering.
+11. المكتبة والتصدير.
+12. الاختبار والإطلاق.
 
 ## License
 MIT — see LICENSE.
