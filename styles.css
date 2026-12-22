@@ -132,3 +132,25 @@ body.light .audio-clip{color:#fff2d1}
 .connection-state.is-offline{color:#e5b86c}
 [hidden]{display:none!important}
 @media(max-width:760px){.install-btn{font-size:9px;padding:0 8px}.connection-state{font-size:9px}}
+
+
+/* Phase 2 — projects, local persistence and workspace preferences */
+.projects-section{margin-top:36px}
+.project-summary{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 18px;margin-bottom:13px}
+.project-summary b{font-size:11px}.project-summary p{font-size:9px;color:var(--muted);line-height:1.8;margin:6px 0 0}
+.storage-state{font-size:9px;color:#70d2a0;white-space:nowrap}
+.projects-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.project-card{display:grid;grid-template-columns:42px minmax(0,1fr);gap:12px;align-items:center;padding:15px;border:1px solid var(--line);border-radius:15px;background:linear-gradient(145deg,#141e2d,#0e1522)}
+.project-card.current{border-color:#d8b56a70;box-shadow:inset 0 0 0 1px #d8b56a18}
+.project-card-icon{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:#d8b56a1b;color:var(--gold);font-size:19px}
+.project-details{display:grid;gap:5px;min-width:0}.project-details b{font-size:11px;overflow-wrap:anywhere}.project-details small{font-size:8px;color:var(--muted);line-height:1.6}
+.project-actions{grid-column:1/-1;display:flex;gap:7px;flex-wrap:wrap}.project-actions .small-btn{flex:1}
+.danger-btn{color:#f09a9a;border-color:#e18b8b30}
+.project-empty{grid-column:1/-1;padding:25px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:14px;font-size:10px}
+.settings-section{margin-top:14px;padding:18px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.settings-section h2{font-size:15px;margin:8px 0}.settings-section p{font-size:9px;color:var(--muted);margin:0}
+.settings-controls{display:flex;gap:9px;flex-wrap:wrap}.settings-controls label{display:grid;gap:7px;font-size:9px;color:var(--muted)}
+.library-manager{padding:18px}.library-manager-head{display:flex;justify-content:space-between;align-items:center;gap:12px}.library-manager-head h2{font-size:14px;margin:0 0 6px}.library-manager-head p{font-size:9px;color:var(--muted);margin:0}
+.library-files-list{margin-top:15px}.library-tip{display:flex;gap:10px;align-items:center;padding:12px 15px;margin-top:12px;color:var(--muted);font-size:9px;line-height:1.8}.library-tip p{margin:0}
+body.light .project-card{background:linear-gradient(145deg,#fff,#f7f8fb)}
+@media(max-width:760px){.projects-grid{grid-template-columns:1fr}.project-summary,.settings-section,.library-manager-head{align-items:flex-start;flex-direction:column}.settings-controls{width:100%}.settings-controls label{flex:1}.project-actions .small-btn{font-size:8px;padding:8px 6px}}
