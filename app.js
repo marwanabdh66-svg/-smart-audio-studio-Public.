@@ -454,6 +454,61 @@ async function renderProjectMix(){
 }
 $("#renderProjectMixBtn")?.addEventListener("click",renderProjectMix);
 
+/* Phase 22 — multitrack stem package export (ZIP / PCM WAV) */
+function zipCrc32(bytes){let crc=0xffffffff;for(let i=0;i<bytes.length;i++){crc^=bytes[i];for(let b=0;b<8;b++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}return (crc^0xffffffff)>>>0;}
+function createStoredZip(entries){
+ const local=[],central=[];let offset=0;
+ for(const entry of entries){
+  const name=new TextEncoder().encode(entry.name),bytes=entry.bytes,crc=zipCrc32(bytes);
+  const lh=new Uint8Array(30+name.length),lv=new DataView(lh.buffer);
+  lv.setUint32(0,0x04034b50,true);lv.setUint16(4,20,true);lv.setUint16(6,0x0800,true);lv.setUint16(8,0,true);lv.setUint16(10,0,true);lv.setUint16(12,0x21,true);lv.setUint32(14,crc,true);lv.setUint32(18,bytes.length,true);lv.setUint32(22,bytes.length,true);lv.setUint16(26,name.length,true);lv.setUint16(28,0,true);lh.set(name,30);local.push(lh,bytes);
+  const ch=new Uint8Array(46+name.length),cv=new DataView(ch.buffer);
+  cv.setUint32(0,0x02014b50,true);cv.setUint16(4,20,true);cv.setUint16(6,20,true);cv.setUint16(8,0x0800,true);cv.setUint16(10,0,true);cv.setUint16(12,0,true);cv.setUint16(14,0x21,true);cv.setUint32(16,crc,true);cv.setUint32(20,bytes.length,true);cv.setUint32(24,bytes.length,true);cv.setUint16(28,name.length,true);cv.setUint16(30,0,true);cv.setUint16(32,0,true);cv.setUint16(34,0,true);cv.setUint16(36,0,true);cv.setUint32(38,0,true);cv.setUint32(42,offset,true);ch.set(name,46);central.push(ch);offset+=lh.length+bytes.length;
+ }
+ const centralSize=central.reduce((n,x)=>n+x.length,0),end=new Uint8Array(22),ev=new DataView(end.buffer);
+ ev.setUint32(0,0x06054b50,true);ev.setUint16(4,0,true);ev.setUint16(6,0,true);ev.setUint16(8,entries.length,true);ev.setUint16(10,entries.length,true);ev.setUint32(12,centralSize,true);ev.setUint32(16,offset,true);ev.setUint16(20,0,true);
+ return new Blob([...local,...central,end],{type:"application/zip"});
+}
+function safeStemFilename(value){return String(value||"track").replace(/\.[^.]+$/,"").replace(/[\\/:*?"<>|\u0000-\u001f]/g,"_").trim().slice(0,80)||"track";}
+async function renderOneTrackStem(track,depth){
+ const sourceBuffer=await decodeItem(track.item),sourceDuration=Math.max(0,sourceBuffer.duration-track.sourceOffset);
+ const clipSource=Math.max(0,Math.min(Number.isFinite(track.clipDuration)?track.clipDuration:sourceDuration,sourceDuration)),clipSeconds=clipSource/Math.max(.01,track.rate||1),duration=track.start+clipSeconds;
+ if(!clipSeconds||duration>180)throw new Error((track.item.file.name||"Track")+" — "+(lang==="ar"?"يتجاوز حد 3 دقائق للمسار.":"exceeds the 3-minute per-track safety limit."));
+ const Offline=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!Offline)throw new Error("OfflineAudioContext unavailable");
+ const rate=44100,context=new Offline(2,Math.max(1,Math.ceil(duration*rate)),rate),src=context.createBufferSource();src.buffer=sourceBuffer;src.playbackRate.value=track.rate||1;
+ const gain=context.createGain(),pan=context.createStereoPanner?context.createStereoPanner():null,automation=track.automation||{gain:[],pan:[]};
+ const gainPoints=[...(automation.gain||[])].sort((a,b)=>a.time-b.time),panPoints=[...(automation.pan||[])].sort((a,b)=>a.time-b.time),initialGain=automationAt(gainPoints,track.start,track.volume);
+ gain.gain.setValueAtTime(initialGain,track.start);gainPoints.filter(p=>p.time>track.start&&p.time<duration).forEach(p=>gain.gain.linearRampToValueAtTime(Math.max(0,Math.min(1.5,p.value)),p.time));
+ if(track.fadeIn>0){gain.gain.setValueAtTime(0,track.start);gain.gain.linearRampToValueAtTime(initialGain,Math.min(duration,track.start+track.fadeIn));}
+ if(track.fadeOut>0){const fadeStart=Math.max(track.start,duration-track.fadeOut);gain.gain.setValueAtTime(automationAt(gainPoints,fadeStart,track.volume),fadeStart);gain.gain.linearRampToValueAtTime(0,duration);}
+ src.connect(gain);
+ if(pan){pan.pan.setValueAtTime(automationAt(panPoints,track.start,track.pan),track.start);panPoints.filter(p=>p.time>track.start&&p.time<duration).forEach(p=>pan.pan.linearRampToValueAtTime(Math.max(-1,Math.min(1,p.value)),p.time));gain.connect(pan);pan.connect(context.destination);}else gain.connect(context.destination);
+ src.start(track.start,track.sourceOffset,clipSource);
+ const rendered=await context.startRendering();return new Uint8Array(await encodeWavWithDepth(rendered,depth).arrayBuffer());
+}
+async function exportAllTrackStems(){
+ const button=$("#exportTrackStemsBtn"),status=$("#exportTrackStemsStatus");
+ if(!tracks.length){if(status)status.textContent=lang==="ar"?"أضف مسارات أولاً.":"Add tracks first.";return;}
+ const solo=tracks.some(t=>t.solo),includeMuted=$("#stemsIncludeMuted")?.checked===true,selected=tracks.filter(t=>includeMuted||(!t.muted&&(!solo||t.solo)));
+ if(!selected.length){if(status)status.textContent=lang==="ar"?"لا توجد مسارات قابلة للتصدير.":"No tracks selected for export.";return;}
+ if(selected.length>16){if(status)status.textContent=lang==="ar"?"الحد الأقصى 16 مساراً في الحزمة الواحدة.":"Maximum 16 tracks per package.";return;}
+ if(button)button.disabled=true;
+ try{
+  stopMulti();const depth=Number($("#stemsBitDepth")?.value||24),entries=[],names=new Set();let total=0;
+  for(let i=0;i<selected.length;i++){
+   if(status)status.textContent=(lang==="ar"?"جارٍ تجهيز المسار ":"Rendering stem ")+(i+1)+" / "+selected.length+" — "+selected[i].item.file.name;
+   const bytes=await renderOneTrackStem(selected[i],depth);total+=bytes.byteLength;
+   if(total>200*1024*1024)throw new Error(lang==="ar"?"تجاوزت الحزمة حد 200 ميغابايت لحماية ذاكرة الهاتف.":"ZIP package exceeded the 200 MB mobile memory safety limit.");
+   const base=safeStemFilename(selected[i].item.file.name);let candidate=base+".wav",n=2;while(names.has(candidate.toLowerCase()))candidate=base+"-"+(n++)+".wav";names.add(candidate.toLowerCase());entries.push({name:candidate,bytes});
+  }
+  const zip=createStoredZip(entries),url=URL.createObjectURL(zip),link=document.createElement("a");link.href=url;link.download="SMART-AUDIO-STUDIO-STEMS.zip";link.click();setTimeout(()=>URL.revokeObjectURL(url),10000);
+  if(status)status.textContent=lang==="ar"?"اكتمل تصدير "+entries.length+" مساراً داخل حزمة ZIP بصيغة WAV PCM "+depth+"-bit.":"Exported "+entries.length+" tracks as "+depth+"-bit PCM WAV in one ZIP package.";
+ }catch(error){console.error("Stem package export failed",error);if(status)status.textContent=(lang==="ar"?"تعذر تصدير المسارات: ":"Stem export failed: ")+(error.message||String(error));}
+ finally{if(button)button.disabled=false;}
+}
+$("#exportTrackStemsBtn")?.addEventListener("click",exportAllTrackStems);
+
+
 /* Phase 20 — non-destructive gain and pan automation */
 function automationAt(points,time,fallback){
  if(!Array.isArray(points)||!points.length)return fallback;
