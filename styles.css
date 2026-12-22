@@ -545,3 +545,6 @@ body.light .pitch-track-canvas{background:#f5f4f9}
 .demucs-workspace progress[hidden]{display:none}
 .ai-process-status{min-height:24px;color:var(--gold2);font-size:12px;line-height:1.8}
 @media(max-width:640px){.demucs-workspace{padding:16px}.demucs-actions{align-items:stretch;flex-direction:column}.demucs-actions .btn{width:100%}}
+
+/* Phase 20 — automation controls */
+.automation-panel{margin-top:18px;padding:22px}.automation-actions{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}.automation-actions button{min-height:40px}
