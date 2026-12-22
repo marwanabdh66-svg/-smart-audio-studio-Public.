@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090d18"><meta name="description" content="SMART AUDIO STUDIO — استوديو صوتيات ذكي لصناعة وتحرير الصوت.">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css">
+<title>SMART AUDIO STUDIO</title>
+</head>
+<body>
+<div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+<header class="topbar">
+ <a class="brand" href="#" aria-label="SMART AUDIO STUDIO"><span class="brand-mark"><i></i><i></i><i></i><i></i><i></i></span><span><b>SMART AUDIO</b><small>STUDIO</small></span></a>
+ <nav class="desktop-nav" id="mainNav">
+  <button class="nav-link active" data-view="home" data-i18n="home">الرئيسية</button>
+  <button class="nav-link" data-view="editor" data-i18n="studio">استوديو الصوت</button>
+  <button class="nav-link" data-view="music" data-i18n="music">صناعة الموسيقى</button>
+  <button class="nav-link" data-view="dj" data-i18n="dj">استوديو DJ</button>
+  <button class="nav-link" data-view="voice" data-i18n="voice">الصوت البشري</button>
+  <button class="nav-link" data-view="library" data-i18n="library">المكتبة</button>
+ </nav>
+ <div class="top-actions"><button class="icon-btn" id="langBtn" aria-label="Language">EN</button><button class="icon-btn" id="themeBtn" aria-label="Theme">☼</button><button class="profile-btn"><span>م</span><b data-i18n="guest">ضيف</b></button><button class="mobile-menu" id="menuBtn" aria-label="القائمة">☰</button></div>
+</header>
+<main class="shell">
+ <section class="view active" id="view-home">
+  <div class="hero">
+   <div class="hero-copy"><div class="eyebrow"><span class="pulse"></span><span data-i18n="heroTag">منصة إبداع صوتي متكاملة</span></div>
+    <h1 data-i18n="heroTitle">صوتك... <em>بصمتك.</em><br>اصنع شيئاً استثنائياً.</h1>
+    <p data-i18n="heroText">مساحة إبداعية تجمع التسجيل والتحرير وصناعة الموسيقى في استوديو واحد. ابدأ بفكرتك، واترك الإبداع يقودك.</p>
+    <div class="hero-actions"><button class="btn btn-primary" data-go="editor"><span>＋</span><span data-i18n="newProject">ابدأ مشروعاً جديداً</span></button><button class="btn btn-ghost" data-go="library"><span>▤</span><span data-i18n="explore">استكشف الأدوات</span></button></div>
+    <div class="hero-foot"><span>✦ <span data-i18n="freeLocal">أدوات محلية مجانية</span></span><span>◈ <span data-i18n="noUpload">ملفاتك تبقى على جهازك</span></span></div>
+   </div>
+   <div class="hero-art"><div class="orbit orbit-a"></div><div class="orbit orbit-b"></div><div class="core-disc"><div class="disc-inner"><span>◖</span><b>SA</b><small>STUDIO</small></div></div><div class="float-chip chip-top">♫ <span>CREATIVE FLOW</span></div><div class="float-chip chip-bottom"><span class="mini-bars"><i></i><i></i><i></i><i></i><i></i></span> AUDIO ENGINE</div><div class="sound-wave" id="heroWave"></div></div>
+  </div>
+  <div class="section-heading"><div><span class="eyebrow">WORKSPACE</span><h2 data-i18n="workspace">مساحة الإبداع</h2></div><span class="muted" data-i18n="chooseTool">اختر نقطة البداية</span></div>
+  <div class="tool-grid">
+   <button class="tool-card featured" data-go="editor"><span class="tool-icon gold">▥</span><span class="tool-meta"><b data-i18n="audioEditor">محرر الصوت</b><small data-i18n="audioEditorDesc">استمع، قص، رتّب، وتحكم بمقاطعك الصوتية.</small></span><span class="arrow">↗</span></button>
+   <button class="tool-card" data-go="music"><span class="tool-icon purple">♫</span><span class="tool-meta"><b data-i18n="beatMaker">صناعة الموسيقى</b><small data-i18n="beatDesc">إيقاعات وأفكار موسيقية في مكان واحد.</small><em class="soon" data-i18n="comingSoon">قريباً</em></span><span class="arrow">↗</span></button>
+   <button class="tool-card" data-go="dj"><span class="tool-icon blue">◉</span><span class="tool-meta"><b data-i18n="djMix">مزج DJ</b><small data-i18n="djDesc">منصة مزج احترافية للمقطوعات.</small><em class="soon" data-i18n="comingSoon">قريباً</em></span><span class="arrow">↗</span></button>
+   <button class="tool-card" data-go="voice"><span class="tool-icon pink">♩</span><span class="tool-meta"><b data-i18n="voiceTools">أدوات الصوت البشري</b><small data-i18n="voiceDesc">التسجيل والبودكاست وتحسين الصوت.</small><em class="soon" data-i18n="comingSoon">قريباً</em></span><span class="arrow">↗</span></button>
+  </div>
+  <div class="bottom-panels"><div class="panel welcome-panel"><div class="panel-icon">✧</div><div><b data-i18n="welcomeTitle">مرحباً بك في استوديوك</b><p data-i18n="welcomeText">هذه هي النسخة التأسيسية. محرر الصوت الأساسي جاهز لتجربة ملفاتك محلياً، وستصل الأدوات المتقدمة على مراحل.</p></div></div><div class="panel status-panel"><span class="status-dot"></span><div><b data-i18n="systemReady">النظام جاهز</b><small data-i18n="localMode">وضع العمل المحلي · الإصدار 0.1.0</small></div></div></div>
+ </section>
+ <section class="view" id="view-editor">
+  <div class="page-head"><div><span class="eyebrow">AUDIO WORKSPACE / 01</span><h1 data-i18n="editorTitle">استوديو الصوت</h1><p data-i18n="editorSub">حمّل ملفاً صوتياً وابدأ الاستماع والتحكم.</p></div><label class="btn btn-primary upload-btn">＋ <span data-i18n="importAudio">استيراد ملف صوتي</span><input id="audioInput" type="file" accept="audio/*" multiple hidden></label></div>
+  <div class="editor-panel panel"><div class="editor-toolbar"><div class="track-title"><span class="track-led"></span><b id="trackName" data-i18n="noTrack">لا يوجد ملف محدد</b></div><div class="toolbar-actions"><button class="small-btn" id="resetAudio" data-i18n="clear">مسح</button><button class="small-btn" id="playTop">▶ <span data-i18n="play">تشغيل</span></button></div></div>
+   <div class="wave-area" id="waveArea"><div class="wave-empty" id="waveEmpty"><div class="upload-symbol">♫</div><b data-i18n="dropAudio">أضف ملفاً صوتياً للبدء</b><small data-i18n="dropHint">اختر ملفاً من جهازك — تتم المعالجة محلياً</small><button class="text-btn" id="chooseFile" data-i18n="browseFiles">تصفح الملفات</button></div><canvas id="waveCanvas" hidden></canvas></div>
+   <div class="time-row"><span id="currentTime">00:00</span><input type="range" id="seekBar" min="0" max="1000" value="0"><span id="duration">00:00</span></div>
+   <div class="transport"><button class="transport-btn" id="backBtn" title="رجوع 5 ثوان">↶</button><button class="play-btn" id="playBtn" aria-label="تشغيل">▶</button><button class="transport-btn" id="forwardBtn" title="تقدم 5 ثوان">↷</button><div class="volume-control">◖ <input id="volume" type="range" min="0" max="1" step=".01" value=".8"></div><span class="muted" data-i18n="localPlayback">تشغيل محلي</span></div>
+   <div class="editor-note"><span>ⓘ</span><span data-i18n="editorNote">هذه المرحلة تدعم الاستيراد والاستماع والتنقل داخل الملف. أدوات القص والمؤثرات قيد التطوير.</span></div>
+  </div>
+  <div class="section-heading compact"><div><span class="eyebrow">YOUR FILES</span><h2 data-i18n="currentFiles">الملفات الحالية</h2></div><span class="muted" id="fileCount">0</span></div><div class="file-list panel" id="fileList"><div class="empty-list" data-i18n="emptyFiles">لم تتم إضافة ملفات بعد.</div></div>
+ </section>
+ <section class="view" id="view-music"><div class="page-head"><div><span class="eyebrow">MUSIC PRODUCTION / 02</span><h1 data-i18n="music">صناعة الموسيقى</h1><p data-i18n="musicSoon">أدوات صناعة الإيقاعات والآلات الافتراضية قيد التخطيط والتطوير.</p></div></div><div class="coming-panel panel"><div class="coming-orb">♫</div><span class="eyebrow">COMING IN A FUTURE PHASE</span><h2 data-i18n="musicComing">مساحة الموسيقى قادمة</h2><p data-i18n="musicComingText">سنضيف آلة الإيقاع، Piano Roll، MIDI، المترونوم، ومكتبة العينات الصوتية.</p><span class="soon large" data-i18n="comingSoon">قريباً</span></div></section>
+ <section class="view" id="view-dj"><div class="page-head"><div><span class="eyebrow">DJ STUDIO / 03</span><h1 data-i18n="dj">استوديو DJ</h1><p data-i18n="djSoon">مساحة مخصصة لمزج المقاطع والإيقاعات.</p></div></div><div class="coming-panel panel"><div class="coming-orb purple-orb">◉</div><span class="eyebrow">COMING IN A FUTURE PHASE</span><h2 data-i18n="djComing">منصة المزج قيد التطوير</h2><p data-i18n="djComingText">سنطور مشغلين مزدوجين، Crossfader، مزامنة BPM، ومؤثرات انتقالية.</p><span class="soon large" data-i18n="comingSoon">قريباً</span></div></section>
+ <section class="view" id="view-voice"><div class="page-head"><div><span class="eyebrow">VOICE & PODCAST / 04</span><h1 data-i18n="voice">الصوت البشري</h1><p data-i18n="voiceSoon">أدوات التسجيل والبودكاست وتحسين الصوت.</p></div></div><div class="coming-panel panel"><div class="coming-orb pink-orb">♩</div><span class="eyebrow">COMING IN A FUTURE PHASE</span><h2 data-i18n="voiceComing">صوتك يستحق الأفضل</h2><p data-i18n="voiceComingText">سنضيف تسجيل الميكروفون، مسارات البودكاست، وتنظيف التسجيلات.</p><span class="soon large" data-i18n="comingSoon">قريباً</span></div></section>
+ <section class="view" id="view-library"><div class="page-head"><div><span class="eyebrow">SOUND LIBRARY / 05</span><h1 data-i18n="library">مكتبة الصوتيات</h1><p data-i18n="librarySub">إدارة ملفاتك الصوتية المستوردة في هذه الجلسة.</p></div><button class="btn btn-primary" data-go="editor">＋ <span data-i18n="addFiles">إضافة ملفات</span></button></div><div class="panel library-empty"><div class="coming-orb">▤</div><h2 data-i18n="libraryEmpty">مكتبتك تبدأ من هنا</h2><p data-i18n="libraryEmptyText">استورد ملفاتك من استوديو الصوت لتظهر في قائمة ملفاتك.</p><button class="btn btn-ghost" data-go="editor" data-i18n="goEditor">اذهب إلى محرر الصوت</button></div></section>
+</main>
+<footer><span>© 2026 SMART AUDIO STUDIO</span><span data-i18n="footer">صُنع للإبداع الصوتي · الإصدار 0.1.0</span></footer>
+<audio id="audioPlayer" preload="metadata"></audio><script src="app.js"></script>
+</body></html>
