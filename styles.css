@@ -474,3 +474,35 @@ body.light .float-chip{background:rgba(255,255,255,.84);color:#5d4a2b;border-col
 @media(prefers-reduced-transparency:reduce){
  .topbar,.mobile-dock,.transport,.float-chip{backdrop-filter:none}
 }
+
+
+/* Phase 16 — shared low-latency audio engine status */
+.audio-engine-panel{
+ margin:0 0 18px;padding:20px;border:1px solid rgba(217,185,120,.19);
+ border-radius:22px;background:linear-gradient(125deg,rgba(217,185,120,.075),rgba(169,149,245,.075) 52%,rgba(131,196,244,.055));
+ box-shadow:inset 0 1px rgba(255,255,255,.045),0 12px 30px rgba(0,0,0,.12)
+}
+.audio-engine-heading{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.audio-engine-heading h3{margin:5px 0 4px;font-size:16px}
+.audio-engine-heading p,.audio-engine-note{margin:0;color:var(--muted);font-size:11px;line-height:1.8}
+.audio-engine-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.engine-state{display:inline-flex;align-items:center;gap:7px;padding:8px 11px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:10px;white-space:nowrap}
+.engine-state:before{content:"";width:7px;height:7px;border-radius:50%;background:#8792a8}
+.engine-state[data-state="running"]{color:var(--teal);border-color:rgba(121,203,183,.25)}
+.engine-state[data-state="running"]:before{background:var(--teal);box-shadow:0 0 10px rgba(121,203,183,.6)}
+.engine-state[data-state="suspended"]{color:var(--gold2)}
+.engine-state[data-state="suspended"]:before{background:var(--gold)}
+.engine-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:16px 0 10px}
+.engine-metric{display:grid;gap:6px;min-width:0;padding:11px 12px;border:1px solid var(--line);border-radius:14px;background:rgba(8,12,22,.24)}
+.engine-metric span{color:var(--muted);font-size:10px}
+.engine-metric b{color:var(--text);font:600 12px Inter,Alexandria,sans-serif;overflow-wrap:anywhere}
+.audio-engine-note{padding-top:8px;border-top:1px solid var(--line)}
+body.light .audio-engine-panel{background:linear-gradient(125deg,rgba(217,185,120,.10),rgba(169,149,245,.09) 52%,rgba(131,196,244,.08))}
+body.light .engine-metric{background:rgba(255,255,255,.58)}
+@media(max-width:720px){
+ .audio-engine-heading{align-items:flex-start;flex-direction:column}
+ .audio-engine-actions{width:100%;justify-content:space-between}
+ .engine-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .audio-engine-panel{padding:15px;border-radius:18px}
+}
+@media(max-width:390px){.engine-metrics{grid-template-columns:1fr}}
