@@ -579,3 +579,13 @@ body.light .pitch-track-canvas{background:#f5f4f9}
 .timeline-marker-jump:hover{background:rgba(169,149,245,.12)}
 .timeline-marker-remove{color:#ef8d9b;font-size:18px}
 @media(max-width:640px){.timeline-marker-panel{padding:12px}.timeline-marker-head{align-items:stretch}.timeline-marker-actions{width:100%}.timeline-marker-actions button{flex:1}}
+
+/* Phase 24 — standards-based loudness mastering */
+.loudness-panel{margin-top:18px;padding:22px;border:1px solid rgba(217,185,120,.24);background:linear-gradient(135deg,rgba(217,185,120,.06),rgba(131,196,244,.045),rgba(169,149,245,.06))}
+.loudness-controls{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin:18px 0}
+.loudness-controls label{display:grid;gap:6px;color:var(--muted);font-size:11px;min-width:145px;flex:1}
+.loudness-controls select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--panel-strong);color:var(--text)}
+.loudness-readout{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0}
+.loudness-readout>div{padding:12px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.025);display:grid;gap:6px}
+.loudness-readout small{font-size:10px;color:var(--muted)}.loudness-readout b{font-size:17px;color:var(--gold)}
+@media(max-width:640px){.loudness-panel{padding:16px}.loudness-readout{grid-template-columns:repeat(2,minmax(0,1fr))}}
