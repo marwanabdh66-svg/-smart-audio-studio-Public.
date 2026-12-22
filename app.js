@@ -49,7 +49,7 @@ function renderAudioEngineStatus(){
  const host=document.getElementById("audioEngineMetrics"),state=document.getElementById("audioEngineState"),button=document.getElementById("checkAudioEngineBtn");
  if(!host||!state)return;
  const ar=lang==="ar",c=sharedTrackAudioContext;
- const unavailable=ar?"غير متاح":"Unavailable",ready=ar?"جاهز":"Ready",running=ar?"يعمل":"Running",suspended=ar?"بانتظار تفاعل المستخدم":"Waiting for user interaction",closed=ar?"مغلق":"Closed";
+ const unavailable=ar?"لم تتم التهيئة":"Not initialized",running=ar?"يعمل":"Running",suspended=ar?"بانتظار تفاعل المستخدم":"Waiting for user interaction",closed=ar?"مغلق":"Closed";
  const stateText=!c?(audioEngineInitError?(ar?"تعذر التهيئة":"Initialization failed"):unavailable):c.state==="running"?running:c.state==="closed"?closed:suspended;
  state.textContent=stateText;state.dataset.state=c?.state||"unavailable";
  const metrics=[
@@ -170,7 +170,6 @@ function addTrack(item,settings={}){
    if(track.panNode){track.gainNode.connect(track.panNode);track.panNode.connect(track.analyser);}
    else track.gainNode.connect(track.analyser);
    track.analyser.connect(masterAnalyser);
-   track.sourceNode.connect(track.gainNode);
    track.gainNode.gain.value=track.volume;
    if(track.panNode)track.panNode.pan.value=track.pan;
    audio.volume=1;
