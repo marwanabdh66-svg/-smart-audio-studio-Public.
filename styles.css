@@ -506,3 +506,18 @@ body.light .engine-metric{background:rgba(255,255,255,.58)}
  .audio-engine-panel{padding:15px;border-radius:18px}
 }
 @media(max-width:390px){.engine-metrics{grid-template-columns:1fr}}
+
+
+/* Phase 17 — spectral editor */
+.spectral-editor{margin:18px 0;padding:20px;border:1px solid rgba(169,149,245,.22);border-radius:22px;background:linear-gradient(135deg,rgba(169,149,245,.075),rgba(131,196,244,.045),rgba(8,12,22,.2))}
+.spectral-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:14px}
+.spectral-head h3{margin:5px 0;font-size:16px}.spectral-head p{margin:0;color:var(--muted);font-size:11px;line-height:1.8}
+.spectrogram-canvas{display:block;width:100%;height:360px;border:1px solid rgba(169,149,245,.24);border-radius:16px;background:#090d19;touch-action:pan-y;cursor:crosshair}
+.spectral-controls{display:grid;grid-template-columns:minmax(160px,1.5fr) repeat(2,minmax(100px,.7fr)) auto;align-items:end;gap:10px;margin-top:13px}
+.spectral-controls label{display:grid;gap:6px;color:var(--muted);font-size:10px}
+.spectral-controls input{width:100%;min-width:0;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);color:var(--text)}
+.spectral-selection{color:var(--gold2);font-size:11px;line-height:1.7;overflow-wrap:anywhere}
+.spectral-status{min-height:20px;margin:12px 0 4px;color:var(--teal);font-size:11px}
+body.light .spectral-editor{background:linear-gradient(135deg,rgba(169,149,245,.09),rgba(131,196,244,.07),#fff)}
+@media(max-width:760px){.spectral-head{align-items:flex-start;flex-direction:column}.spectral-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.spectral-selection{grid-column:1/-1}.spectrogram-canvas{height:280px}}
+@media(max-width:420px){.spectral-controls{grid-template-columns:1fr}.spectral-selection{grid-column:auto}.spectral-editor{padding:14px}}
