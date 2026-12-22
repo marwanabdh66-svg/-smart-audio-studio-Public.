@@ -36,7 +36,7 @@
    <button class="tool-card featured" data-go="editor"><span class="tool-icon gold">▥</span><span class="tool-meta"><b data-i18n="audioEditor">محرر الصوت</b><small data-i18n="audioEditorDesc">استمع، قص، رتّب، وتحكم بمقاطعك الصوتية.</small></span><span class="arrow">↗</span></button>
    <button class="tool-card" data-go="music"><span class="tool-icon purple">♫</span><span class="tool-meta"><b data-i18n="beatMaker">صناعة الموسيقى</b><small data-i18n="beatDesc">إيقاعات وأفكار موسيقية في مكان واحد.</small><em class="soon" data-i18n="comingSoon">قريباً</em></span><span class="arrow">↗</span></button>
    <button class="tool-card" data-go="dj"><span class="tool-icon blue">◉</span><span class="tool-meta"><b data-i18n="djMix">مزج DJ</b><small data-i18n="djDesc">منصة مزج احترافية للمقطوعات.</small><em class="soon" data-i18n="availableNow">متاح الآن</em></span><span class="arrow">↗</span></button>
-   <button class="tool-card" data-go="voice"><span class="tool-icon pink">♩</span><span class="tool-meta"><b data-i18n="voiceTools">أدوات الصوت البشري</b><small data-i18n="voiceDesc">التسجيل والبودكاست وتحسين الصوت.</small><em class="soon" data-i18n="comingSoon">قريباً</em></span><span class="arrow">↗</span></button>
+   <button class="tool-card" data-go="voice"><span class="tool-icon pink">♩</span><span class="tool-meta"><b data-i18n="voiceTools">أدوات الصوت البشري</b><small data-i18n="voiceDesc">التسجيل والبودكاست وتحسين الصوت.</small><em class="soon" data-i18n="availableNow">متاح الآن</em></span><span class="arrow">↗</span></button>
   </div>
 
   <section class="projects-section">
@@ -128,7 +128,24 @@
    <p class="dj-note" data-i18n="djCaveat">تعمل المنصة محلياً. مزامنة BPM تقريبية وتعتمد على إدخال سرعة كل مقطوعة يدوياً؛ لا يوجد تحليل تلقائي للإيقاع أو اكتشاف النبضات حالياً. التسجيل يعتمد على دعم MediaRecorder.</p>
   </section>
  </section>
- <section class="view" id="view-voice"><div class="page-head"><div><span class="eyebrow">VOICE & PODCAST / 04</span><h1 data-i18n="voice">الصوت البشري</h1><p data-i18n="voiceSoon">أدوات التسجيل والبودكاست وتحسين الصوت.</p></div></div><div class="coming-panel panel"><div class="coming-orb pink-orb">♩</div><span class="eyebrow">COMING IN A FUTURE PHASE</span><h2 data-i18n="voiceComing">صوتك يستحق الأفضل</h2><p data-i18n="voiceComingText">سنضيف تسجيل الميكروفون، مسارات البودكاست، وتنظيف التسجيلات.</p><span class="soon large" data-i18n="comingSoon">قريباً</span></div></section>
+ <section class="view" id="view-voice">
+  <div class="page-head"><div><span class="eyebrow">VOICE & PODCAST / 08</span><h1 data-i18n="voice">الصوت البشري</h1><p data-i18n="voiceSoon">سجّل صوتك، حسّن وضوحه، وابنِ حلقات البودكاست محلياً.</p></div><span class="fx-live" data-i18n="voiceReady">استوديو تسجيل محلي</span></div>
+  <section class="voice-console panel">
+   <div class="voice-console-head"><div><span class="eyebrow">STUDIO MICROPHONE</span><h2 data-i18n="voiceRecorder">مسجل الصوت الاحترافي</h2><p data-i18n="voiceRecorderHint">استخدم ميكروفون جهازك لتسجيل تعليق صوتي أو حلقة بودكاست.</p></div><div class="mic-status" id="micStatus"><i></i><span data-i18n="micIdle">الميكروفون غير نشط</span></div></div>
+   <div class="voice-meter-wrap"><div class="voice-meter-head"><span data-i18n="inputLevel">مستوى الإدخال</span><b id="voiceMeterValue">0%</b></div><div class="voice-meter"><i id="voiceMeterBar"></i></div><div class="voice-clock" id="voiceClock">00:00</div></div>
+   <div class="voice-record-actions"><button class="btn btn-primary" id="voiceRecordBtn">● <span data-i18n="startRecording">بدء التسجيل</span></button><button class="btn btn-ghost" id="voicePauseBtn" disabled data-i18n="pauseRecording">إيقاف مؤقت</button><button class="btn btn-ghost" id="voiceStopBtn" disabled data-i18n="stopRecording">إنهاء التسجيل</button></div>
+   <div class="voice-settings">
+    <label><span data-i18n="microphoneDevice">مصدر الميكروفون</span><select id="voiceDevice"><option value="" data-i18n="defaultMic">الميكروفون الافتراضي</option></select></label>
+    <label><span data-i18n="highPassCutoff">تقليل الأصوات المنخفضة</span><output id="voiceHighpassValue">80 Hz</output><input id="voiceHighpass" type="range" min="40" max="220" value="80"></label>
+    <label><span data-i18n="voiceCompression">ضغط الصوت</span><output id="voiceCompressionValue">35%</output><input id="voiceCompression" type="range" min="0" max="100" value="35"></label>
+    <label class="voice-check"><input id="voiceNoiseSuppression" type="checkbox" checked><span data-i18n="noiseSuppression">تقليل ضوضاء الميكروفون (إن دعمه الجهاز)</span></label>
+    <label class="voice-check"><input id="voiceMonitor" type="checkbox"><span data-i18n="monitorMic">مراقبة صوت الميكروفون عبر السماعات</span></label>
+   </div>
+   <div class="voice-save-row"><span id="voiceStatus" role="status" aria-live="polite" data-i18n="voiceHint">سيُحفظ التسجيل داخل المشروع الحالي بعد إنهائه.</span><button class="small-btn" id="voiceOpenEditor" data-go="editor" data-i18n="openPodcastEditor">فتح محرر البودكاست متعدد المسارات</button></div>
+   <div class="voice-library"><div class="voice-library-head"><b data-i18n="takesTitle">التسجيلات في المشروع</b><span class="muted" id="voiceTakeCount">0</span></div><p data-i18n="takesHint">كل تسجيل جديد يضاف كملف مستقل ومسار جديد في محرر الصوت.</p><div id="voiceTakeList" class="voice-take-list"><div class="empty-list" data-i18n="noTakes">لا توجد تسجيلات بعد.</div></div></div>
+   <p class="voice-caveat" data-i18n="voiceCaveat">تحتاج صلاحية الميكروفون واتصالاً آمناً HTTPS أو localhost. تحسين الصوت هنا معالجة أولية بمرشح وCompressor، وتقليل الضوضاء يعتمد على دعم المتصفح والجهاز. التسجيل يُنزّل بصيغة WebM أو OGG حسب الدعم، وليس MP3.</p>
+  </section>
+ </section>
  <section class="view" id="view-library"><div class="page-head"><div><span class="eyebrow">SOUND LIBRARY / 05</span><h1 data-i18n="library">مكتبة الصوتيات</h1><p data-i18n="librarySub">ملفات المشاريع المحفوظة محلياً على جهازك.</p></div><button class="btn btn-primary" data-go="editor">＋ <span data-i18n="addFiles">إضافة ملفات</span></button></div><div class="panel library-manager"><div class="library-manager-head"><div><h2 data-i18n="libraryFilesTitle">ملفات المشروع الحالي</h2><p data-i18n="libraryFilesText">افتح مشروعاً من الرئيسية لعرض ملفاته وإدارتها.</p></div><span class="muted" id="libraryProjectName">لا يوجد مشروع مفتوح</span></div><div id="libraryFilesList" class="library-files-list"><div class="empty-list">لا توجد ملفات معروضة.</div></div></div><div class="library-tip panel"><span>ⓘ</span><p data-i18n="libraryTip">حذف المشروع يحذف نسخته المحلية وملفاته المحفوظة من قاعدة بيانات هذا المتصفح فقط.</p></div></section>
 </main>
 <footer><span>© 2026 SMART AUDIO STUDIO</span><span class="connection-state" id="connectionState" role="status" aria-live="polite">● متصل</span><span data-i18n="footer">صُنع للإبداع الصوتي · الإصدار 0.1.0</span></footer>
