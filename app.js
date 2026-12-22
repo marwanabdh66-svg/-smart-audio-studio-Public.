@@ -231,6 +231,82 @@ async function createProcessedCopy(mode){const t=selectedTrack();if(!t)return;co
  if(mode==="pitch"){const semitones=Math.max(-12,Math.min(12,Number($("#pitchShiftInput")?.value)||0)),factor=Math.pow(2,semitones/12);if(!semitones)throw Error(lang==="ar"?"أدخل قيمة بين -12 و12 نصف نغمة.":"Enter a value from -12 to 12 semitones.");const length=Math.max(1,Math.floor(src.length/factor));channels=channels.map(ch=>{const out=new Float32Array(length);for(let i=0;i<length;i++){const pos=i*factor,a=Math.floor(pos),f=pos-a,b=Math.min(ch.length-1,a+1);out[i]=ch[a]*(1-f)+ch[b]*f;}return out;});}
  const outCtx=new (window.AudioContext||window.webkitAudioContext)();let out;try{out=outCtx.createBuffer(channels.length,channels[0].length,rate);channels.forEach((ch,i)=>out.copyToChannel(ch,i));}finally{outCtx.close().catch(()=>{});}const blob=encodeWav(out),name=item.file.name.replace(/\.[^.]+$/,"")+"-"+mode+".wav",file=new File([blob],name,{type:"audio/wav"});await addFile(file);setProcessStatus(lang==="ar"?"اكتملت المعالجة وأُضيفت نسخة WAV جديدة إلى المشروع.":"Processing complete. A new WAV copy was added to the project.");}
  catch(error){console.error("Audio processing failed",error);setProcessStatus(error.message|| (lang==="ar"?"تعذرت المعالجة.":"Processing failed."));}}
+
+/* Phase 17 — spectral analysis and frequency-band editing */
+let spectralState={item:null,frames:[],duration:0,sampleRate:0,selection:null};
+function fftRadix2(real,imag){
+ const n=real.length;
+ for(let i=1,j=0;i<n;i++){let bit=n>>1;for(;j&bit;bit>>=1)j^=bit;j^=bit;if(i<j){[real[i],real[j]]=[real[j],real[i]];[imag[i],imag[j]]=[imag[j],imag[i]];}}
+ for(let len=2;len<=n;len<<=1){const angle=-2*Math.PI/len,wlenR=Math.cos(angle),wlenI=Math.sin(angle);for(let i=0;i<n;i+=len){let wr=1,wi=0;for(let j=0;j<len/2;j++){const uR=real[i+j],uI=imag[i+j],vR=real[i+j+len/2]*wr-imag[i+j+len/2]*wi,vI=real[i+j+len/2]*wi+imag[i+j+len/2]*wr;real[i+j]=uR+vR;imag[i+j]=uI+vI;real[i+j+len/2]=uR-vR;imag[i+j+len/2]=uI-vI;const nr=wr*wlenR-wi*wlenI;wi=wr*wlenI+wi*wlenR;wr=nr;}}}
+}
+async function analyzeSpectrogram(){
+ const track=selectedTrack();if(!track){setSpectralStatus(lang==="ar"?"حدد مساراً صوتياً أولاً.":"Select an audio track first.");return;}
+ const item=track.item,status=$("#spectralStatus"),canvas=$("#spectrogramCanvas");
+ if(item.file.size>35*1024*1024){setSpectralStatus(lang==="ar"?"الملف أكبر من حد التحليل الآمن (35 ميغابايت).":"File exceeds the safe analysis limit (35 MB).");return;}
+ try{
+  setSpectralStatus(lang==="ar"?"جارٍ تحليل الترددات…":"Analyzing frequencies…");
+  if(canvas){const ctx=canvas.getContext("2d");ctx.clearRect(0,0,canvas.width,canvas.height);}
+  const audio=await decodeItem(item),channelCount=audio.numberOfChannels,source=audio.getChannelData(0),size=1024,hop=Math.max(512,Math.ceil(audio.length/(3500*512))*512),count=Math.max(1,Math.min(3500,Math.floor((audio.length-size)/hop)+1)),frames=[];
+  const real=new Float32Array(size),imag=new Float32Array(size);
+  for(let frame=0;frame<count;frame++){
+   const start=frame*hop;let energy=0;
+   for(let i=0;i<size;i++){let sample=0;for(let ch=0;ch<channelCount;ch++)sample+=audio.getChannelData(ch)[start+i]/channelCount;const window=.5-.5*Math.cos(2*Math.PI*i/(size-1));real[i]=sample*window;imag[i]=0;energy+=sample*sample;}
+   fftRadix2(real,imag);const bins=new Float32Array(size/2);
+   for(let k=1;k<size/2;k++)bins[k]=20*Math.log10(Math.max(1e-7,Math.hypot(real[k],imag[k])/(size/2)));
+   frames.push(bins);
+   if(frame%80===0)await new Promise(resolve=>setTimeout(resolve,0));
+  }
+  spectralState={item,frames,duration:audio.duration,sampleRate:audio.sampleRate,selection:null,hop,size};
+  drawSpectrogram();setSpectralStatus((lang==="ar"?"اكتمل التحليل · ":"Analysis complete · ")+frames.length+" "+(lang==="ar"?"إطاراً":"frames")+" · "+Math.round(audio.sampleRate)+" Hz");
+ }catch(error){console.error("Spectrogram analysis failed",error);setSpectralStatus((lang==="ar"?"تعذر تحليل الملف: ":"Spectrogram analysis failed: ")+(error.message||error));}
+}
+function spectralFrequencyAt(y,height){const min=30,max=Math.min(11000,spectralState.sampleRate/2);return max*Math.pow(min/max,Math.max(0,Math.min(1,y/height)));}
+function drawSpectrogram(){
+ const canvas=$("#spectrogramCanvas");if(!canvas||!spectralState.frames.length)return;
+ const width=Math.max(320,canvas.clientWidth||900),height=360,dpr=Math.min(2,window.devicePixelRatio||1);
+ canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);canvas.style.height=height+"px";
+ const ctx=canvas.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);
+ const frames=spectralState.frames,binCount=frames[0].length,min=30,max=Math.min(11000,spectralState.sampleRate/2),image=ctx.createImageData(width,height);
+ for(let x=0;x<width;x++){const frame=frames[Math.min(frames.length-1,Math.floor(x/width*frames.length))];for(let y=0;y<height;y++){const freq=max*Math.pow(min/max,1-y/height),bin=Math.max(1,Math.min(binCount-1,Math.round(freq*spectralState.size/spectralState.sampleRate))),db=frame[bin],v=Math.max(0,Math.min(1,(db+90)/72)),p=(y*width+x)*4;image.data[p]=Math.round(20+v*205);image.data[p+1]=Math.round(22+v*115);image.data[p+2]=Math.round(48+v*190);image.data[p+3]=255;}}
+ ctx.putImageData(image,0,0);
+ ctx.strokeStyle="rgba(255,255,255,.20)";ctx.fillStyle="rgba(255,255,255,.7)";ctx.font="10px sans-serif";
+ [100,250,500,1000,2000,4000,8000].filter(f=>f<max).forEach(f=>{const y=height*(1-Math.log(f/min)/Math.log(max/min));ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(width,y);ctx.stroke();ctx.fillText(f>=1000?(f/1000)+"k":String(f),6,Math.max(11,y-3));});
+ if(spectralState.selection){const s=spectralState.selection,x1=s.x1*width,x2=s.x2*width,y1=s.y1*height,y2=s.y2*height;ctx.fillStyle="rgba(217,185,120,.18)";ctx.fillRect(Math.min(x1,x2),Math.min(y1,y2),Math.abs(x2-x1),Math.abs(y2-y1));ctx.strokeStyle="#e5c982";ctx.lineWidth=1.5;ctx.strokeRect(Math.min(x1,x2),Math.min(y1,y2),Math.abs(x2-x1),Math.abs(y2-y1));}
+}
+function setSpectralStatus(message){const el=$("#spectralStatus");if(el)el.textContent=message;}
+function updateSpectralSelection(){
+ const s=spectralState.selection;if(!s||!spectralState.duration)return;
+ const t1=Math.min(s.x1,s.x2)*spectralState.duration,t2=Math.max(s.x1,s.x2)*spectralState.duration;
+ const f1=spectralFrequencyAt(Math.max(s.y1,s.y2)*360,360),f2=spectralFrequencyAt(Math.min(s.y1,s.y2)*360,360);
+ const low=Math.max(30,Math.min(f1,f2)),high=Math.max(low+20,Math.max(f1,f2));
+ $("#spectralSelectionInfo").textContent=(lang==="ar"?"الزمن: ":"Time: ")+t1.toFixed(2)+"–"+t2.toFixed(2)+" s · "+(lang==="ar"?"التردد: ":"Frequency: ")+Math.round(low)+"–"+Math.round(high)+" Hz";
+ $("#spectralLowHz").value=Math.round(low);$("#spectralHighHz").value=Math.round(high);
+}
+async function applySpectralBandReduction(){
+ const item=spectralState.item,low=Number($("#spectralLowHz")?.value),high=Number($("#spectralHighHz")?.value);
+ if(!item){setSpectralStatus(lang==="ar"?"حلّل ملفاً أولاً.":"Analyze a file first.");return;}
+ if(!Number.isFinite(low)||!Number.isFinite(high)||low<20||high<=low||high>20000){setSpectralStatus(lang==="ar"?"نطاق التردد غير صالح.":"Invalid frequency range.");return;}
+ try{
+  setSpectralStatus(lang==="ar"?"جارٍ تخفيف النطاق الترددي وإنشاء نسخة…":"Reducing the frequency band and creating a copy…");
+  const source=await decodeItem(item),Offline=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!Offline)throw Error("OfflineAudioContext unavailable");
+  const offline=new Offline(source.numberOfChannels,source.length,source.sampleRate),buffer=offline.createBufferSource();buffer.buffer=source;
+  const notch=offline.createBiquadFilter();notch.type="notch";notch.frequency.value=Math.min(source.sampleRate*.48,Math.sqrt(low*high));notch.Q.value=Math.max(.5,Math.min(20,Math.sqrt(low*high)/(high-low)));
+  buffer.connect(notch);notch.connect(offline.destination);buffer.start(0);
+  const rendered=await offline.startRendering(),blob=encodeWav(rendered),file=new File([blob],item.file.name.replace(/\.[^.]+$/,"")+"-spectral-reduced.wav",{type:"audio/wav",lastModified:Date.now()});
+  await addFile(file);setSpectralStatus(lang==="ar"?"تم إنشاء نسخة WAV مع تخفيف النطاق الترددي المحدد على الملف بالكامل؛ الأصل محفوظ.":"Created a WAV copy with the selected frequency band reduced across the full file; original preserved.");
+ }catch(error){console.error("Spectral band processing failed",error);setSpectralStatus((lang==="ar"?"تعذرت المعالجة: ":"Processing failed: ")+(error.message||error));}
+}
+function bindSpectrogramCanvas(){
+ const canvas=$("#spectrogramCanvas");if(!canvas||canvas.dataset.bound)return;canvas.dataset.bound="1";let start=null;
+ canvas.addEventListener("pointerdown",e=>{if(!spectralState.frames.length)return;const r=canvas.getBoundingClientRect();start={x:Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),y:Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))};spectralState.selection={x1:start.x,y1:start.y,x2:start.x,y2:start.y};canvas.setPointerCapture?.(e.pointerId);drawSpectrogram();});
+ canvas.addEventListener("pointermove",e=>{if(!start)return;const r=canvas.getBoundingClientRect();spectralState.selection.x2=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));spectralState.selection.y2=Math.max(0,Math.min(1,(e.clientY-r.top)/r.height));drawSpectrogram();updateSpectralSelection();});
+ const finish=()=>{if(start){start=null;updateSpectralSelection();}};canvas.addEventListener("pointerup",finish);canvas.addEventListener("pointercancel",finish);
+}
+$("#analyzeSpectrogramBtn")?.addEventListener("click",analyzeSpectrogram);
+$("#applySpectralReductionBtn")?.addEventListener("click",applySpectralBandReduction);
+bindSpectrogramCanvas();
+window.addEventListener("resize",()=>{if(spectralState.frames.length)drawSpectrogram();});
+
 function setProcessStatus(message){const el=$("#processStatus");if(el)el.textContent=message;}
 function applyFadeSettings(){const t=selectedTrack();if(!t)return;const fi=Number($("#fadeInInput").value)||0,fo=Number($("#fadeOutInput").value)||0,d=trackDuration(t);t.fadeIn=Math.max(0,Math.min(fi,d));t.fadeOut=Math.max(0,Math.min(fo,d));pushHistory();setProcessStatus(lang==="ar"?"تم ضبط التلاشي للمقطع المحدد.":"Fade settings applied to selected clip.");}
 function repeatSelectedClip(){const t=selectedTrack();if(!t)return;const id=crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random();addTrack(t.item,{id,start:t.start+trackDuration(t),sourceOffset:t.sourceOffset,clipDuration:t.clipDuration,volume:t.volume,muted:t.muted,solo:t.solo,pan:t.pan,rate:t.rate,fadeIn:t.fadeIn,fadeOut:t.fadeOut});pushHistory();}
