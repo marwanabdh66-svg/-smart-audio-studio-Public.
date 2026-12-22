@@ -55,7 +55,7 @@
   </section>
 
   <section class="diagnostics-section panel" aria-labelledby="diagnosticsTitle"><div class="diagnostics-head"><div><span class="eyebrow">DEVICE COMPATIBILITY</span><h2 id="diagnosticsTitle" data-i18n="diagnosticsTitle">فحص توافق الجهاز</h2><p data-i18n="diagnosticsHint">يعرض واجهات المتصفح المتاحة، ولا يثبت عملها فعلياً.</p></div><button class="small-btn" id="refreshDiagnosticsBtn" data-i18n="refreshDiagnostics">إعادة الفحص</button></div><div class="diagnostics-grid" id="diagnosticsList" aria-live="polite"></div><p class="diagnostics-foot" data-i18n="diagnosticsCaveat">قد تختلف الجودة والصيغ والأداء حسب الجهاز والمتصفح.</p></section>
-  <div class="bottom-panels"><div class="panel welcome-panel"><div class="panel-icon"><svg class="ui-icon"><use href="#i-sparkles"/></svg></div><div><b data-i18n="welcomeTitle">مرحباً بك في استوديوك</b><p data-i18n="welcomeText">هذه هي النسخة التأسيسية. محرر الصوت الأساسي جاهز لتجربة ملفاتك محلياً، وستصل الأدوات المتقدمة على مراحل.</p></div></div><div class="panel status-panel"><span class="status-dot"></span><div><b data-i18n="systemReady">النظام جاهز</b><small data-i18n="localMode">وضع العمل المحلي · الإصدار 0.3.2</small></div></div></div>
+  <div class="bottom-panels"><div class="panel welcome-panel"><div class="panel-icon"><svg class="ui-icon"><use href="#i-sparkles"/></svg></div><div><b data-i18n="welcomeTitle">مرحباً بك في استوديوك</b><p data-i18n="welcomeText">هذه هي النسخة التأسيسية. محرر الصوت الأساسي جاهز لتجربة ملفاتك محلياً، وستصل الأدوات المتقدمة على مراحل.</p></div></div><div class="panel status-panel"><span class="status-dot"></span><div><b data-i18n="systemReady">النظام جاهز</b><small data-i18n="localMode">وضع العمل المحلي · الإصدار 0.3.3</small></div></div></div>
  </section>
  <section class="view" id="view-editor">
   <div class="page-head"><div><span class="eyebrow">AUDIO WORKSPACE / 01</span><h1 data-i18n="editorTitle">استوديو الصوت</h1><p data-i18n="editorSub">حمّل ملفاً صوتياً وابدأ الاستماع والتحكم.</p></div><label class="btn btn-primary upload-btn"><svg class="ui-icon"><use href="#i-plus"/></svg> <span data-i18n="importAudio">استيراد ملف صوتي</span><input id="audioInput" type="file" accept="audio/*" multiple hidden></label></div>
@@ -68,6 +68,11 @@
   <div class="section-heading compact"><div><span class="eyebrow">YOUR FILES</span><h2 data-i18n="currentFiles">الملفات الحالية</h2></div><span class="muted" id="fileCount">0</span></div><div class="file-list panel" id="fileList"><div class="empty-list" data-i18n="emptyFiles">لم تتم إضافة ملفات بعد.</div></div>
   <section class="multitrack panel" aria-label="Multi-track editor">
    <div class="multi-head"><div><span class="eyebrow">MULTI-TRACK ARRANGEMENT</span><h2 data-i18n="multiTitle">محرر المسارات المتعددة</h2><p data-i18n="multiSub">رتّب المقاطع على خط زمني واحد وتحكم بكل مسار.</p></div><div class="multi-actions"><button class="small-btn" id="addTrackBtn"><svg class="ui-icon"><use href="#i-plus"/></svg> <span data-i18n="addTrack">إضافة مسار</span></button><button class="small-btn" id="multiPlayBtn"><svg class="ui-icon"><use href="#i-play"/></svg> <span data-i18n="playAll">تشغيل الكل</span></button></div></div>
+   <section class="audio-engine-panel" aria-labelledby="audioEngineTitle">
+    <div class="audio-engine-heading"><div><span class="eyebrow">AUDIO ENGINE / PHASE 16</span><h3 id="audioEngineTitle">محرك الصوت الاحترافي</h3><p>معلومات المحرك الفعلي ومراقبة جاهزية جهازك لمعالجة الصوت.</p></div><div class="audio-engine-actions"><span class="engine-state" id="audioEngineState" data-state="unavailable">لم تتم التهيئة</span><button class="small-btn" id="checkAudioEngineBtn" type="button">فحص وتهيئة المحرك</button></div></div>
+    <div class="engine-metrics" id="audioEngineMetrics" aria-live="polite"></div>
+    <p class="audio-engine-note" id="audioEngineNote">اضغط الفحص لتهيئة الصوت بعد تفاعل المستخدم.</p>
+   </section>
    <div class="edit-toolbar">
     <label class="edit-track-label"><span data-i18n="editTarget">المقطع المحدد</span><select id="editTrackSelect" aria-label="Edit clip"></select></label>
     <div class="edit-actions">
@@ -202,6 +207,6 @@
   </section>
 </main>
 <nav class="mobile-dock" aria-label="Main navigation"><button data-view="home" class="active"><svg class="ui-icon"><use href="#i-home"/></svg><span data-i18n="dockHome">الرئيسية</span></button><button data-view="editor"><svg class="ui-icon"><use href="#i-wave"/></svg><span data-i18n="dockStudio">الاستوديو</span></button><button data-view="music"><svg class="ui-icon"><use href="#i-music"/></svg><span data-i18n="dockMusic">الموسيقى</span></button><button data-view="library"><svg class="ui-icon"><use href="#i-library"/></svg><span data-i18n="dockLibrary">المكتبة</span></button></nav>
-<footer><span>© 2026 SMART AUDIO STUDIO</span><span class="connection-state" id="connectionState" role="status" aria-live="polite">متصل</span><span data-i18n="footer">صُنع للإبداع الصوتي · الإصدار 0.3.2</span></footer>
+<footer><span>© 2026 SMART AUDIO STUDIO</span><span class="connection-state" id="connectionState" role="status" aria-live="polite">متصل</span><span data-i18n="footer">صُنع للإبداع الصوتي · الإصدار 0.3.3</span></footer>
 <audio id="audioPlayer" preload="metadata"></audio><script src="app.js"></script>
 </body></html>
