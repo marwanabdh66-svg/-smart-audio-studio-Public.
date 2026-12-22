@@ -1687,6 +1687,17 @@ function updateMixerFrame(){
  $("#masterPeak").textContent=peakDb.toFixed(1)+" dBFS";$("#masterRms").textContent=rmsDb.toFixed(1)+" dBFS";
  $("#masterLoudness").textContent=(rmsDb-0.7).toFixed(1)+" LUFS*";
  const left=$("#masterMeterL"),right=$("#masterMeterR");let leftPeak=peak,rightPeak=peak;if(masterLeftAnalyser&&masterRightAnalyser){const ld=new Float32Array(masterLeftAnalyser.fftSize),rd=new Float32Array(masterRightAnalyser.fftSize);masterLeftAnalyser.getFloatTimeDomainData(ld);masterRightAnalyser.getFloatTimeDomainData(rd);leftPeak=0;rightPeak=0;for(let i=0;i<ld.length;i++){leftPeak=Math.max(leftPeak,Math.abs(ld[i]));rightPeak=Math.max(rightPeak,Math.abs(rd[i]));}}if(left)left.style.height=meterPercent(dbValue(leftPeak))+"%";if(right)right.style.height=meterPercent(dbValue(rightPeak))+"%";
+ 
+ const correlationLabel=$("#stereoCorrelation"),correlationFill=$("#stereoCorrelationFill"),correlationHint=$("#stereoCorrelationHint");
+ if(masterLeftAnalyser&&masterRightAnalyser&&correlationLabel){
+  const leftData=new Float32Array(masterLeftAnalyser.fftSize),rightData=new Float32Array(masterRightAnalyser.fftSize);
+  masterLeftAnalyser.getFloatTimeDomainData(leftData);masterRightAnalyser.getFloatTimeDomainData(rightData);
+  let cross=0,leftEnergy=0,rightEnergy=0;
+  for(let i=0;i<leftData.length;i++){cross+=leftData[i]*rightData[i];leftEnergy+=leftData[i]*leftData[i];rightEnergy+=rightData[i]*rightData[i];}
+  const correlation=leftEnergy&&rightEnergy?Math.max(-1,Math.min(1,cross/Math.sqrt(leftEnergy*rightEnergy))):0;
+  correlationLabel.textContent=correlation.toFixed(2);if(correlationFill)correlationFill.style.width=((correlation+1)*50)+"%";
+  if(correlationHint){correlationHint.textContent=correlation<-.15?(lang==="ar"?"تحذير: احتمال إلغاء طور عند الجمع إلى Mono.":"Warning: possible phase cancellation in mono."):(correlation<.15?(lang==="ar"?"ارتباط ضعيف بين القناتين؛ افحص توافق Mono.":"Low channel correlation; check mono compatibility."):(lang==="ar"?"ترابط موجب بين القناتين.":"Positive stereo correlation."));correlationHint.classList.toggle("warning",correlation<-.15);}
+ }
  const status=$("#mixCheckStatus");if(status){const clipping=peakDb>-1;status.textContent=clipping?words[lang].masterClipping:peakDb<-90?words[lang].noMasterSignal:words[lang].masterSafe;status.classList.toggle("warning",clipping);}
  tracks.forEach(track=>{
   const strip=document.querySelector('.mixer-channel[data-track-id="'+track.id+'"]');if(!strip||!track.analyser)return;
