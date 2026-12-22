@@ -559,3 +559,10 @@ body.light .pitch-track-canvas{background:#f5f4f9}
 .render-mastering-options input[type=checkbox]{accent-color:var(--gold);width:16px;height:16px}
 .render-mastering-options select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:8px}
 @media(max-width:640px){.render-mastering-options{align-items:flex-start;flex-direction:column}}
+
+/* Phase 22 — stem package export */
+.stem-export-panel{margin-top:18px;padding:22px;border:1px solid rgba(121,203,183,.22);background:linear-gradient(130deg,rgba(121,203,183,.055),rgba(169,149,245,.07),rgba(217,185,120,.045))}
+.stem-export-options{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin:16px 0}
+.stem-export-options label{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px}
+.stem-export-options select{background:var(--panel-strong);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px}
+@media(max-width:640px){.stem-export-panel{padding:16px}.stem-export-options{align-items:flex-start;flex-direction:column}}
