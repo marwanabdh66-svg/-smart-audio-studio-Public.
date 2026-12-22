@@ -25,7 +25,7 @@ function ensureAudioEngine(){
    masterAnalyser.__meterSplit=true;
   }
   if(!masterAnalyser.__masterOutput){
-   if(!masterLimiterNode){masterLimiterNode=c.createDynamicsCompressor();masterLimiterNode.threshold.value=0;masterLimiterNode.knee.value=0;masterLimiterNode.ratio.value=1;masterLimiterNode.attack.value=.003;masterLimiterNode.release.value=.12;}
+   if(!masterLimiterNode){masterLimiterNode=c.createDynamicsCompressor();masterLimiterNode.threshold.value=0;masterLimiterNode.knee.value=0;masterLimiterNode.ratio.value=1;masterLimiterNode.attack.value=.003;masterLimiterNode.release.value=.12;applyMasterLimiter();}
    masterAnalyser.connect(masterLimiterNode);
    masterLimiterNode.connect(masterGainNode);
    masterGainNode.connect(c.destination);
