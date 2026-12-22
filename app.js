@@ -389,6 +389,75 @@ $("#analyzePitchBtn")?.addEventListener("click",analyzePitchTrack);
 $("#applyScaleCorrectionBtn")?.addEventListener("click",applyScalePitchCorrection);
 bindPitchCanvas();
 
+
+/* Phase 19 — real HTDemucs source separation (ONNX Runtime Web) */
+let demucsProcessor=null,demucsLoadingPromise=null;
+function setStemAiStatus(message,progress=null){
+ const el=$("#demucsStatus"),bar=$("#demucsProgress");
+ if(el)el.textContent=message;
+ if(bar){bar.hidden=progress===null;if(progress!==null)bar.value=Math.max(0,Math.min(100,progress));}
+}
+function encodeStereoWav(left,right,sampleRate=44100){
+ const length=Math.min(left.length,right.length),buffer=new ArrayBuffer(44+length*4),view=new DataView(buffer);
+ const write=(offset,value)=>{for(let i=0;i<value.length;i++)view.setUint8(offset+i,value.charCodeAt(i));};
+ write(0,"RIFF");view.setUint32(4,buffer.byteLength-8,true);write(8,"WAVE");write(12,"fmt ");view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,2,true);view.setUint32(24,sampleRate,true);view.setUint32(28,sampleRate*4,true);view.setUint16(32,4,true);view.setUint16(34,16,true);write(36,"data");view.setUint32(40,length*4,true);
+ let p=44;for(let i=0;i<length;i++){for(const channel of [left,right]){const v=Math.max(-1,Math.min(1,channel[i]||0));view.setInt16(p,v<0?v*32768:v*32767,true);p+=2;}}
+ return new Blob([buffer],{type:"audio/wav"});
+}
+async function loadDemucsRuntime(){
+ if(demucsProcessor)return demucsProcessor;
+ if(demucsLoadingPromise)return demucsLoadingPromise;
+ demucsLoadingPromise=(async()=>{
+  setStemAiStatus(lang==="ar"?"جارٍ تحميل محرك الذكاء الاصطناعي…":"Loading AI engine…",0);
+  const [library,ort]=await Promise.all([
+   import("https://esm.sh/demucs-web@1.0.2"),
+   import("https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/ort.min.mjs")
+  ]);
+  if(ort.env?.wasm)ort.env.wasm.wasmPaths="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/";
+  if(ort.env?.wasm)ort.env.wasm.numThreads=1;
+  const Processor=library.DemucsProcessor;
+  if(!Processor)throw new Error("DemucsProcessor export unavailable");
+  demucsProcessor=new Processor({ort,sessionOptions:{executionProviders:["wasm"],enableCpuMemArena:false,enableMemPattern:false,graphOptimizationLevel:"basic"},onDownloadProgress:(loaded,total)=>setStemAiStatus((lang==="ar"?"تنزيل نموذج الفصل: ":"Downloading separation model: ")+(loaded/1048576).toFixed(0)+" / "+(total/1048576).toFixed(0)+" MB",total?loaded/total*100:0),onProgress:info=>setStemAiStatus((lang==="ar"?"فصل المسارات: ":"Separating stems: ")+Math.round(info.progress*100)+"%",info.progress*100)});
+  const response=await fetch(library.CONSTANTS.DEFAULT_MODEL_URL,{cache:"force-cache"});
+  if(!response.ok)throw new Error("Could not download HTDemucs model ("+response.status+")");
+  const model=await response.arrayBuffer();
+  if(model.byteLength<100000000)throw new Error("The downloaded AI model is incomplete.");
+  setStemAiStatus(lang==="ar"?"جارٍ تجهيز نموذج HTDemucs…":"Preparing HTDemucs model…",100);
+  await demucsProcessor.loadModel(model);
+  return demucsProcessor;
+ })().catch(error=>{demucsProcessor=null;throw error;}).finally(()=>{demucsLoadingPromise=null;});
+ return demucsLoadingPromise;
+}
+async function runDemucsSeparation(){
+ const select=$("#aiSourceSelect"),item=files.find(x=>x.id===select?.value);
+ if(!item){setStemAiStatus(lang==="ar"?"اختر ملفاً صوتياً من المشروع أولاً.":"Choose a project audio file first.");return;}
+ if(item.file.size>30*1024*1024){setStemAiStatus(lang==="ar"?"الملف أكبر من 30 ميغابايت لحماية ذاكرة الهاتف.":"File exceeds the 30 MB mobile safety limit.");return;}
+ const button=$("#runDemucsBtn");if(button)button.disabled=true;
+ try{
+  stopMulti();
+  const source=await decodeItem(item);
+  if(source.duration>180)throw new Error(lang==="ar"?"المدة القصوى الحالية 3 دقائق لتقليل خطر نفاد الذاكرة.":"Current maximum duration is 3 minutes to reduce memory risk.");
+  setStemAiStatus(lang==="ar"?"جارٍ تحويل الصوت إلى ستيريو 44.1 kHz…":"Preparing stereo 44.1 kHz audio…",0);
+  const length=Math.ceil(source.duration*44100),Offline=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+  if(!Offline)throw new Error("OfflineAudioContext unavailable");
+  const offline=new Offline(2,length,44100),src=offline.createBufferSource();src.buffer=source;src.connect(offline.destination);src.start(0);
+  const prepared=await offline.startRendering(),left=prepared.getChannelData(0),right=prepared.getChannelData(1);
+  const processor=await loadDemucsRuntime();
+  setStemAiStatus(lang==="ar"?"يعمل نموذج HTDemucs على جهازك…":"HTDemucs is processing locally…",0);
+  const stems=await processor.separate(left,right);
+  const stemNames=[["vocals","الغناء"],["drums","الطبول"],["bass","الجهير"],["other","الآلات الأخرى"]];
+  for(const [key,label] of stemNames){
+   const stem=stems[key];if(!stem?.left||!stem?.right)throw new Error("Missing output stem: "+key);
+   const blob=encodeStereoWav(stem.left,stem.right,44100);
+   const file=new File([blob],item.file.name.replace(/\.[^.]+$/,"")+"-"+key+".wav",{type:"audio/wav"});
+   await addFile(file);
+  }
+  setStemAiStatus(lang==="ar"?"اكتمل فصل HTDemucs إلى 4 ملفات WAV مستقلة وأُضيفت للمشروع.":"HTDemucs created four separate WAV stems and added them to the project.",100);
+ }catch(error){console.error("HTDemucs separation failed",error);setStemAiStatus((lang==="ar"?"تعذر فصل الصوت: ":"Separation failed: ")+(error.message||String(error)));}
+ finally{if(button)button.disabled=false;}
+}
+$("#runDemucsBtn")?.addEventListener("click",runDemucsSeparation);
+
 function setProcessStatus(message){const el=$("#processStatus");if(el)el.textContent=message;}
 function applyFadeSettings(){const t=selectedTrack();if(!t)return;const fi=Number($("#fadeInInput").value)||0,fo=Number($("#fadeOutInput").value)||0,d=trackDuration(t);t.fadeIn=Math.max(0,Math.min(fi,d));t.fadeOut=Math.max(0,Math.min(fo,d));pushHistory();setProcessStatus(lang==="ar"?"تم ضبط التلاشي للمقطع المحدد.":"Fade settings applied to selected clip.");}
 function repeatSelectedClip(){const t=selectedTrack();if(!t)return;const id=crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random();addTrack(t.item,{id,start:t.start+trackDuration(t),sourceOffset:t.sourceOffset,clipDuration:t.clipDuration,volume:t.volume,muted:t.muted,solo:t.solo,pan:t.pan,rate:t.rate,fadeIn:t.fadeIn,fadeOut:t.fadeOut});pushHistory();}
