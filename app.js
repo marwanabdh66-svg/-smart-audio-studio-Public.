@@ -455,6 +455,76 @@ async function renderProjectMix(){
 $("#renderProjectMixBtn")?.addEventListener("click",renderProjectMix);
 
 
+
+/* Phase 24 — EBU R128 / ITU-R BS.1770 loudness analysis and two-pass normalization */
+const loudnessResults=new Map();
+function renderLoudnessFileOptions(){
+ const select=$("#loudnessSourceSelect");if(!select)return;
+ const current=select.value;select.innerHTML="";
+ const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent=lang==="ar"?"— اختر ملفاً صوتياً —":"— Choose an audio file —";select.append(placeholder);
+ files.forEach(item=>{const option=document.createElement("option");option.value=item.id;option.textContent=item.file.name;select.append(option);});
+ if(files.some(f=>f.id===current))select.value=current;else if(files.length)select.value=files[0].id;
+}
+function getLoudnessSource(){return files.find(f=>f.id===$("#loudnessSourceSelect")?.value)||null;}
+function setLoudnessStatus(message){const el=$("#loudnessStatus");if(el)el.textContent=message;}
+async function runFFmpegLoudnessAnalysis(item,targetI,targetTP){
+ const ff=await getFFmpeg(),token="loud_"+Date.now()+"_"+Math.random().toString(36).slice(2),ext=safeMediaName((item.file.name.match(/\.([^.]+)$/)||[])[1]||"audio"),input="loud_in_"+token+"."+ext;
+ await ff.writeFile(input,new Uint8Array(await item.file.arrayBuffer()));
+ let logText="";
+ const onLog=({message})=>{if(message)logText+=message+"\n";};
+ ff.on("log",onLog);
+ try{
+  const code=await ff.exec(["-hide_banner","-nostats","-i",input,"-af","loudnorm=I="+targetI+":TP="+targetTP+":LRA=11:print_format=json","-f","null","-"]);
+  if(code!==0)throw new Error("FFmpeg loudness analysis returned "+code);
+ }finally{ff.off?.("log",onLog);await ff.deleteFile(input).catch(()=>{});}
+ const blocks=[...logText.matchAll(/\{[\s\S]*?\}/g)];if(!blocks.length)throw new Error("Loudnorm measurement JSON was not returned.");
+ let measured;for(let i=blocks.length-1;i>=0;i--){try{const x=JSON.parse(blocks[i][0]);if(x.input_i!==undefined){measured=x;break;}}catch(error){}}
+ if(!measured||!Number.isFinite(Number(measured.input_i))||!Number.isFinite(Number(measured.input_tp))||!Number.isFinite(Number(measured.input_lra))||!Number.isFinite(Number(measured.input_thresh)))throw new Error("Could not parse complete loudness measurements.");
+ return measured;
+}
+function displayLoudnessResult(result){
+ const el=$("#loudnessReadout");if(!el)return;
+ el.innerHTML="";
+ const fields=[["Integrated LUFS",result.input_i],["True Peak",result.input_tp+" dBTP"],["Loudness Range",result.input_lra+" LU"],["Threshold",result.input_thresh+" LUFS"]];
+ fields.forEach(([label,value])=>{const cell=document.createElement("div"),small=document.createElement("small"),bold=document.createElement("b");small.textContent=label;bold.textContent=String(value);cell.append(small,bold);el.append(cell);});
+}
+async function analyzeSelectedLoudness(){
+ const item=getLoudnessSource();if(!item){setLoudnessStatus(lang==="ar"?"اختر ملفاً أولاً.":"Choose a file first.");return;}
+ if(item.file.size>50*1024*1024){setLoudnessStatus(lang==="ar"?"الملف أكبر من 50 ميغابايت لهذا التحليل.":"File exceeds the 50 MB analysis limit.");return;}
+ const button=$("#analyzeLoudnessBtn");if(button)button.disabled=true;
+ try{
+  setLoudnessStatus(lang==="ar"?"جارٍ قياس الشدة المتكاملة وTrue Peak وفق EBU R128…":"Measuring integrated loudness and true peak with EBU R128…");
+  const result=await runFFmpegLoudnessAnalysis(item,Number($("#targetLufs")?.value||-14),Number($("#targetTruePeak")?.value||-1));
+  loudnessResults.set(item.id,result);displayLoudnessResult(result);
+  setLoudnessStatus(lang==="ar"?"اكتمل القياس. يمكنك الآن إنشاء نسخة مطبّعة بممرين.":"Measurement complete. You can now create a two-pass normalized copy.");
+ }catch(error){console.error("Loudness analysis failed",error);setLoudnessStatus((lang==="ar"?"تعذر القياس: ":"Loudness analysis failed: ")+(error.message||String(error)));}
+ finally{if(button)button.disabled=false;}
+}
+async function normalizeSelectedLoudness(){
+ const item=getLoudnessSource();if(!item){setLoudnessStatus(lang==="ar"?"اختر ملفاً أولاً.":"Choose a file first.");return;}
+ if(item.file.size>50*1024*1024){setLoudnessStatus(lang==="ar"?"الملف أكبر من 50 ميغابايت.":"File exceeds the 50 MB processing limit.");return;}
+ const result=loudnessResults.get(item.id);if(!result){setLoudnessStatus(lang==="ar"?"قم بالتحليل أولاً للحصول على قياسات الممر الأول.":"Run analysis first to obtain first-pass measurements.");return;}
+ const button=$("#normalizeLoudnessBtn");if(button)button.disabled=true;
+ const targetI=Number($("#targetLufs")?.value||-14),targetTP=Number($("#targetTruePeak")?.value||-1);
+ try{
+  setLoudnessStatus(lang==="ar"?"جارٍ تنفيذ الممر الثاني للتطبيع…":"Running second-pass loudness normalization…");
+  const ff=await getFFmpeg(),token="norm_"+Date.now()+"_"+Math.random().toString(36).slice(2),ext=safeMediaName((item.file.name.match(/\.([^.]+)$/)||[])[1]||"audio"),input="norm_in_"+token+"."+ext,output="norm_out_"+token+".wav";
+  await ff.writeFile(input,new Uint8Array(await item.file.arrayBuffer()));
+  const filter="loudnorm=I="+targetI+":TP="+targetTP+":LRA=11:measured_I="+result.input_i+":measured_TP="+result.input_tp+":measured_LRA="+result.input_lra+":measured_thresh="+result.input_thresh+":offset="+(Number(result.target_offset)||0)+":linear=true:print_format=summary";
+  const code=await ff.exec(["-hide_banner","-i",input,"-vn","-map","0:a:0","-af",filter,"-c:a","pcm_s24le",output]);
+  if(code!==0)throw new Error("FFmpeg normalization returned "+code);
+  const data=await ff.readFile(output),blob=new Blob([data],{type:"audio/wav"}),file=new File([blob],safeStemFilename(item.file.name)+"-loudness-master.wav",{type:"audio/wav"});
+  await ff.deleteFile(input).catch(()=>{});await ff.deleteFile(output).catch(()=>{});
+  downloadBlob(blob,file.name);await addFile(file);
+  setLoudnessStatus(lang==="ar"?"اكتمل التطبيع بممرين إلى WAV 24-bit وأُضيفت نسخة جديدة للمشروع.":"Two-pass normalization completed to 24-bit WAV; a new copy was added to the project.");
+ }catch(error){console.error("Loudness normalization failed",error);setLoudnessStatus((lang==="ar"?"تعذر التطبيع: ":"Normalization failed: ")+(error.message||String(error)));}
+ finally{if(button)button.disabled=false;}
+}
+$("#analyzeLoudnessBtn")?.addEventListener("click",analyzeSelectedLoudness);
+$("#normalizeLoudnessBtn")?.addEventListener("click",normalizeSelectedLoudness);
+$("#refreshLoudnessFilesBtn")?.addEventListener("click",renderLoudnessFileOptions);
+renderLoudnessFileOptions();
+
 /* Phase 23 — persistent timeline markers and cue export */
 function renderTimelineMarkers(){
  const host=$("#timelineMarkersList");if(!host)return;host.innerHTML="";
