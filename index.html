@@ -2,8 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#090d18"><meta name="description" content="SMART AUDIO STUDIO — استوديو صوتيات ذكي لصناعة وتحرير الصوت.">
-<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css">
+<meta name="theme-color" content="#090d18"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="SMART AUDIO"><meta name="description" content="SMART AUDIO STUDIO — استوديو صوتيات ذكي لصناعة وتحرير الصوت.">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon.svg"><link rel="stylesheet" href="styles.css">
 <title>SMART AUDIO STUDIO</title>
 </head>
 <body>
@@ -18,7 +18,7 @@
   <button class="nav-link" data-view="voice" data-i18n="voice">الصوت البشري</button>
   <button class="nav-link" data-view="library" data-i18n="library">المكتبة</button>
  </nav>
- <div class="top-actions"><button class="icon-btn" id="langBtn" aria-label="Language">EN</button><button class="icon-btn" id="themeBtn" aria-label="Theme">☼</button><button class="profile-btn"><span>م</span><b data-i18n="guest">ضيف</b></button><button class="mobile-menu" id="menuBtn" aria-label="القائمة">☰</button></div>
+ <div class="top-actions"><button class="icon-btn" id="langBtn" aria-label="Language">EN</button><button class="icon-btn" id="themeBtn" aria-label="Theme" title="تغيير المظهر">☼</button><button class="icon-btn install-btn" id="installBtn" hidden data-i18n="installApp">تثبيت التطبيق</button><button class="profile-btn"><span>م</span><b data-i18n="guest">ضيف</b></button><button class="mobile-menu" id="menuBtn" aria-label="القائمة">☰</button></div>
 </header>
 <main class="shell">
  <section class="view active" id="view-home">
@@ -61,6 +61,6 @@
  <section class="view" id="view-voice"><div class="page-head"><div><span class="eyebrow">VOICE & PODCAST / 04</span><h1 data-i18n="voice">الصوت البشري</h1><p data-i18n="voiceSoon">أدوات التسجيل والبودكاست وتحسين الصوت.</p></div></div><div class="coming-panel panel"><div class="coming-orb pink-orb">♩</div><span class="eyebrow">COMING IN A FUTURE PHASE</span><h2 data-i18n="voiceComing">صوتك يستحق الأفضل</h2><p data-i18n="voiceComingText">سنضيف تسجيل الميكروفون، مسارات البودكاست، وتنظيف التسجيلات.</p><span class="soon large" data-i18n="comingSoon">قريباً</span></div></section>
  <section class="view" id="view-library"><div class="page-head"><div><span class="eyebrow">SOUND LIBRARY / 05</span><h1 data-i18n="library">مكتبة الصوتيات</h1><p data-i18n="librarySub">إدارة ملفاتك الصوتية المستوردة في هذه الجلسة.</p></div><button class="btn btn-primary" data-go="editor">＋ <span data-i18n="addFiles">إضافة ملفات</span></button></div><div class="panel library-empty"><div class="coming-orb">▤</div><h2 data-i18n="libraryEmpty">مكتبتك تبدأ من هنا</h2><p data-i18n="libraryEmptyText">استورد ملفاتك من استوديو الصوت لتظهر في قائمة ملفاتك.</p><button class="btn btn-ghost" data-go="editor" data-i18n="goEditor">اذهب إلى محرر الصوت</button></div></section>
 </main>
-<footer><span>© 2026 SMART AUDIO STUDIO</span><span data-i18n="footer">صُنع للإبداع الصوتي · الإصدار 0.1.0</span></footer>
+<footer><span>© 2026 SMART AUDIO STUDIO</span><span class="connection-state" id="connectionState" role="status" aria-live="polite">● متصل</span><span data-i18n="footer">صُنع للإبداع الصوتي · الإصدار 0.1.0</span></footer>
 <audio id="audioPlayer" preload="metadata"></audio><script src="app.js"></script>
 </body></html>
