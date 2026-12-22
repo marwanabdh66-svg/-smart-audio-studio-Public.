@@ -912,6 +912,65 @@ function playMusicStep(){
 function startMusic(){if(musicPlaying)return;musicAudio();musicPlaying=true;musicStep=0;$("#musicPlayBtn").disabled=true;$("#musicStopBtn").disabled=false;playMusicStep();}
 function stopMusic(){musicPlaying=false;clearTimeout(musicTimer);musicTimer=null;$("#musicPlayBtn").disabled=false;$("#musicStopBtn").disabled=true;highlightMusicStep(-1);}
 function renderVirtualKeys(){const host=$("#pianoKeys");if(!host)return;host.innerHTML="";pianoNames.slice().reverse().forEach(n=>{const b=document.createElement("button");b.type="button";b.className="piano-key";b.textContent=n[lang];b.onclick=()=>musicTone(440*Math.pow(2,(n.note-69)/12),.5,"triangle",.18);host.append(b);});}
+
+/* Phase 27 — Standard MIDI file import into the step sequencer */
+function readMidiVarInt(bytes,state,end){
+ let value=0,count=0;while(state.pos<end&&count++<4){const b=bytes[state.pos++];value=(value<<7)|(b&0x7f);if(!(b&0x80))return value;}throw new Error("Invalid MIDI variable-length quantity");
+}
+function parseMidiPattern(buffer){
+ const bytes=new Uint8Array(buffer),view=new DataView(buffer);let pos=0;
+ const ascii=(p,n)=>String.fromCharCode(...bytes.subarray(p,p+n));
+ if(bytes.length<14||ascii(0,4)!=="MThd")throw new Error("Not a Standard MIDI File");
+ const headerLength=view.getUint32(4,false);if(headerLength<6||8+headerLength>bytes.length)throw new Error("Invalid MIDI header");
+ const format=view.getUint16(8,false),trackCount=view.getUint16(10,false),division=view.getUint16(12,false);
+ if(format>1||!trackCount||(division&0x8000)||!division)throw new Error("Unsupported MIDI format or time division");
+ pos=8+headerLength;const drums=Array.from({length:4},()=>Array(16).fill(0)),notes=Array.from({length:8},()=>Array(16).fill(0));let tempo=120,recognized=0,ignored=0;
+ const drumMap=new Map(drumNames.map((d,i)=>[d.note,i])),noteMap=new Map(pianoNames.map((n,i)=>[n.note,i]));
+ for(let tr=0;tr<trackCount&&pos+8<=bytes.length;tr++){
+  if(ascii(pos,4)!=="MTrk")throw new Error("Missing MIDI track chunk");
+  const length=view.getUint32(pos+4,false),start=pos+8,end=start+length;if(end>bytes.length)throw new Error("Truncated MIDI track");
+  const state={pos:start};let tick=0,running=0;
+  while(state.pos<end){
+   tick+=readMidiVarInt(bytes,state,end);let status=bytes[state.pos++];
+   if(status<0x80){state.pos--;status=running;}else if(status<0xf0)running=status;
+   if(status===0xff){
+    const type=bytes[state.pos++],n=readMidiVarInt(bytes,state,end);
+    if(type===0x51&&n===3&&state.pos+3<=end){const us=(bytes[state.pos]<<16)|(bytes[state.pos+1]<<8)|bytes[state.pos+2];if(us>0)tempo=Math.max(50,Math.min(220,Math.round(60000000/us)));}
+    state.pos+=n;continue;
+   }
+   if(status===0xf0||status===0xf7){state.pos+=readMidiVarInt(bytes,state,end);continue;}
+   const command=status&0xf0,channel=status&0x0f,dataCount=(command===0xc0||command===0xd0)?1:2;
+   if(command<0x80||command>0xe0){throw new Error("Unsupported MIDI event");}
+   if(state.pos+dataCount>end)throw new Error("Truncated MIDI event");
+   const note=bytes[state.pos++],velocity=dataCount===2?bytes[state.pos++]:0;
+   if(command===0x90&&velocity>0){
+    const step=Math.round(tick/(division/4));
+    if(step>=0&&step<16){
+     const drumIndex=drumMap.get(note),noteIndex=noteMap.get(note);
+     if(drumIndex!==undefined){drums[drumIndex][step]=1;recognized++;}
+     else if(noteIndex!==undefined&&channel!==9){notes[noteIndex][step]=1;recognized++;}
+     else ignored++;
+    }else ignored++;
+   }
+  }
+  pos=end;
+ }
+ if(!recognized)throw new Error("No supported notes found in the first 16-step bar. The sequencer supports four drum notes and eight piano pitches.");
+ return {drums,notes,bpm:tempo,recognized,ignored,format,trackCount};
+}
+async function importMidiPattern(file){
+ if(!file)return;if(file.size>10*1024*1024){setMusicStatus(lang==="ar"?"ملف MIDI أكبر من 10MB.":"MIDI file exceeds 10 MB.");return;}
+ try{
+  stopMusic();const parsed=parseMidiPattern(await file.arrayBuffer());
+  musicState.drums=parsed.drums;musicState.notes=parsed.notes;musicState.bpm=parsed.bpm;
+  $("#tempoInput").value=musicState.bpm;$("#tempoValue").textContent=musicState.bpm;
+  renderMusicGrids();saveMusicState();
+  setMusicStatus((lang==="ar"?"تم استيراد "+parsed.recognized+" حدث نغمي إلى النمط. ":"Imported "+parsed.recognized+" note events. ")+(lang==="ar"?"السرعة: ":"Tempo: ")+parsed.bpm+" BPM. "+(parsed.ignored?(lang==="ar"?"تم تجاهل ":"Ignored ")+parsed.ignored+" "+(lang==="ar"?"حدثاً خارج نطاق النمط.":"events outside the pattern range."):""));
+ }catch(error){console.error("MIDI import failed",error);setMusicStatus((lang==="ar"?"تعذر استيراد MIDI: ":"MIDI import failed: ")+(error.message||String(error)));}
+}
+$("#importMidiInput")?.addEventListener("change",e=>{const file=e.target.files?.[0];if(file)importMidiPattern(file);e.target.value="";});
+$("#importMidiBtn")?.addEventListener("click",()=>$("#importMidiInput")?.click());
+
 function exportMusicMidi(){
  const events=[],ticksPerBeat=480,stepTicks=120;let order=0;
  musicState.drums.forEach((row,i)=>row.forEach((on,s)=>{if(on){const note=drumNames[i].note,t=s*stepTicks;events.push({t,order:order++,bytes:[0x99,note,105]},{t:t+65,order:order++,bytes:[0x89,note,0]});}}));
