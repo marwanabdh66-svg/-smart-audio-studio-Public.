@@ -3,7 +3,7 @@ const player=$("#audioPlayer"), files=[];
 function iconMarkup(name,extraClass="ui-icon"){return '<svg class="'+extraClass+'" aria-hidden="true" focusable="false"><use href="#i-'+name+'"></use></svg>';}
 
 let currentFile=null, objectUrl=null, lang="ar", musicEngineReady=false;
-const tracks=[];let timelineMarkers=[];let sharedTrackAudioContext=null,multiTime=0,multiPlaying=false,multiFrame=0,lastMultiTick=0,multiClockAnchor=0;
+const tracks=[];let timelineMarkers=[],timelineRegions=[],activeLoopRegionId=null;let sharedTrackAudioContext=null,multiTime=0,multiPlaying=false,multiFrame=0,lastMultiTick=0,multiClockAnchor=0;
 let audioEngineInitError="",audioEngineStateHandler=null;
 function ensureAudioEngine(){
  const AC=window.AudioContext||window.webkitAudioContext;
@@ -526,7 +526,39 @@ $("#refreshLoudnessFilesBtn")?.addEventListener("click",renderLoudnessFileOption
 renderLoudnessFileOptions();
 
 /* Phase 23 — persistent timeline markers and cue export */
+
+/* Phase 25 — persistent timeline regions and loop playback */
+function renderTimelineRegions(){
+ const start=$("#regionStartMarker"),end=$("#regionEndMarker"),host=$("#timelineRegionsList");if(!start||!end||!host)return;
+ const fill=select=>{const current=select.value;select.innerHTML="";timelineMarkers.slice().sort((a,b)=>a.time-b.time).forEach(m=>{const o=document.createElement("option");o.value=m.id;o.textContent=m.name+" · "+formatTime(m.time);select.append(o);});if(timelineMarkers.some(m=>m.id===current))select.value=current;};
+ fill(start);fill(end);
+ if(timelineMarkers.length>1&&!start.value)start.selectedIndex=0;
+ if(timelineMarkers.length>1&&!end.value)end.selectedIndex=1;
+ host.innerHTML="";
+ if(!timelineRegions.length){const empty=document.createElement("span");empty.className="muted";empty.textContent=lang==="ar"?"لا توجد مناطق زمنية بعد.":"No timeline regions yet.";host.append(empty);return;}
+ timelineRegions.slice().sort((a,b)=>a.start-b.start).forEach(region=>{
+  const row=document.createElement("div");row.className="timeline-region-chip"+(region.id===activeLoopRegionId?" active":"");
+  const toggle=document.createElement("button");toggle.type="button";toggle.className="timeline-marker-jump";toggle.textContent=(region.id===activeLoopRegionId?"Loop: ":"Play: ")+region.name+" · "+formatTime(region.start)+"–"+formatTime(region.end);
+  toggle.onclick=()=>{activeLoopRegionId=activeLoopRegionId===region.id?null:region.id;if(activeLoopRegionId){multiTime=region.start;if(sharedTrackAudioContext?.state==="running")multiClockAnchor=sharedTrackAudioContext.currentTime-multiTime;if(multiPlaying)tracks.forEach(t=>{const local=multiTime-t.start;if(local>=0&&local<trackDuration(t))t.audio.currentTime=t.sourceOffset+local*(t.rate||1);});}renderTimelineRegions();if($("#timelineMarkerStatus"))$("#timelineMarkerStatus").textContent=activeLoopRegionId?(lang==="ar"?"تم تفعيل تكرار المنطقة.":"Region loop enabled."):(lang==="ar"?"تم إيقاف تكرار المنطقة.":"Region loop disabled.");};
+  const remove=document.createElement("button");remove.type="button";remove.className="timeline-marker-remove";remove.textContent="×";remove.onclick=()=>{timelineRegions=timelineRegions.filter(x=>x.id!==region.id);if(activeLoopRegionId===region.id)activeLoopRegionId=null;renderTimelineRegions();saveActiveProject();};
+  row.append(toggle,remove);host.append(row);
+ });
+}
+async function addTimelineRegion(){
+ const a=timelineMarkers.find(m=>m.id===$("#regionStartMarker")?.value),b=timelineMarkers.find(m=>m.id===$("#regionEndMarker")?.value);
+ if(!a||!b){if($("#timelineMarkerStatus"))$("#timelineMarkerStatus").textContent=lang==="ar"?"أضف علامتين على الأقل أولاً.":"Add at least two markers first.";return;}
+ const start=Math.min(a.time,b.time),end=Math.max(a.time,b.time);
+ if(end-start<.1){if($("#timelineMarkerStatus"))$("#timelineMarkerStatus").textContent=lang==="ar"?"يجب أن يكون الفرق بين العلامتين 0.1 ثانية على الأقل.":"Markers must be at least 0.1 seconds apart.";return;}
+ const defaultName=lang==="ar"?"منطقة "+(timelineRegions.length+1):"Region "+(timelineRegions.length+1);
+ const name=prompt(lang==="ar"?"اسم المنطقة:":"Region name:",defaultName);if(name===null)return;
+ timelineRegions.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random(),start,end,name:name.trim().slice(0,80)||defaultName});
+ timelineRegions.sort((x,y)=>x.start-y.start);renderTimelineRegions();await saveActiveProject();
+ if($("#timelineMarkerStatus"))$("#timelineMarkerStatus").textContent=lang==="ar"?"تم إنشاء المنطقة وحفظها. اضغط اسمها لتفعيل التكرار.":"Region saved. Select its name to enable looping.";
+}
+$("#createTimelineRegionBtn")?.addEventListener("click",addTimelineRegion);
+
 function renderTimelineMarkers(){
+ renderTimelineRegions();
  const host=$("#timelineMarkersList");if(!host)return;host.innerHTML="";
  if(!timelineMarkers.length){const empty=document.createElement("span");empty.className="muted";empty.textContent=lang==="ar"?"لا توجد علامات في المشروع.":"No markers in this project.";host.append(empty);return;}
  timelineMarkers.slice().sort((a,b)=>a.time-b.time).forEach(marker=>{
@@ -785,6 +817,7 @@ function maxTimeline(){return Math.max(1,...tracks.map(t=>trackDuration(t)+t.sta
 function syncMulti(now){
  if(!multiPlaying)return;
  if(sharedTrackAudioContext?.state==="running")multiTime=Math.max(0,sharedTrackAudioContext.currentTime-multiClockAnchor);else if(lastMultiTick)multiTime+=(now-lastMultiTick)/1000;lastMultiTick=now;
+ const loopRegion=timelineRegions.find(r=>r.id===activeLoopRegionId);if(loopRegion&&multiTime>=loopRegion.end){multiTime=loopRegion.start;if(sharedTrackAudioContext?.state==="running")multiClockAnchor=sharedTrackAudioContext.currentTime-multiTime;lastMultiTick=now;}
  const hasSolo=tracks.some(t=>t.solo);
  tracks.forEach(t=>{
   const local=multiTime-t.start,clipDur=trackDuration(t),active=local>=0&&local<clipDur;
@@ -960,6 +993,7 @@ function projectSnapshot(project){
  project.files=files.map(item=>({id:item.id,name:item.file.name,type:item.file.type||"audio/*",size:item.file.size,lastModified:item.file.lastModified||Date.now(),blob:item.file}));
  project.tracks=tracks.map(track=>({id:track.id,itemId:track.item.id,start:track.start,sourceOffset:track.sourceOffset,clipDuration:track.clipDuration,muted:track.muted,solo:track.solo,volume:track.volume,pan:track.pan,rate:track.rate,fadeIn:track.fadeIn,fadeOut:track.fadeOut,loop:track.loop,automation:{gain:(track.automation?.gain||[]).map(p=>({...p})),pan:(track.automation?.pan||[]).map(p=>({...p}))},effects:{...track.effects}}));
  project.markers=timelineMarkers.map(marker=>({...marker}));
+ project.regions=timelineRegions.map(region=>({...region}));
  project.updatedAt=Date.now();
  return project;
 }
@@ -1017,7 +1051,7 @@ async function createProject(){
  if(name===null)return;
  await saveActiveProject();
  const now=Date.now();
- const project={id:crypto.randomUUID?crypto.randomUUID():String(now)+Math.random(),name:name.trim()||words[lang].projectUntitled,createdAt:now,updatedAt:now,files:[],tracks:[],markers:[]};
+ const project={id:crypto.randomUUID?crypto.randomUUID():String(now)+Math.random(),name:name.trim()||words[lang].projectUntitled,createdAt:now,updatedAt:now,files:[],tracks:[],markers:[],regions:[]};
  await putProject(project);await openProject(project.id);
 }
 async function renameProject(id){
@@ -1034,7 +1068,7 @@ async function removeProject(id){
  renderProjects();renderLibraryFiles();
 }
 function clearWorkspaceFiles(){
- projectLoading=true;timelineMarkers=[];renderTimelineMarkers();stopMulti();player.pause();player.removeAttribute("src");currentFile=null;objectUrl=null;
+ projectLoading=true;timelineMarkers=[];timelineRegions=[];activeLoopRegionId=null;renderTimelineMarkers();renderTimelineRegions();stopMulti();player.pause();player.removeAttribute("src");currentFile=null;objectUrl=null;
  [...tracks].forEach(track=>{track.audio.pause();track.audio.src="";});tracks.splice(0,tracks.length);
  files.forEach(item=>{if(item.url)URL.revokeObjectURL(item.url);});files.splice(0,files.length);
  $("#trackName").textContent=words[lang].noTrack;$("#waveCanvas").hidden=true;$("#waveEmpty").hidden=false;
@@ -1045,7 +1079,7 @@ async function openProject(id){
  if(id===activeProjectId){navigate("editor");return;}
  await saveActiveProject();
  const project=await getProject(id);if(!project)return;
- clearWorkspaceFiles();projectLoading=true;timelineMarkers=Array.isArray(project.markers)?project.markers.map(m=>({id:String(m.id),time:Math.max(0,Number(m.time)||0),name:String(m.name||"Marker").slice(0,80)})):[];activeProjectId=id;
+ clearWorkspaceFiles();projectLoading=true;timelineMarkers=Array.isArray(project.markers)?project.markers.map(m=>({id:String(m.id),time:Math.max(0,Number(m.time)||0),name:String(m.name||"Marker").slice(0,80)})):[];timelineRegions=Array.isArray(project.regions)?project.regions.filter(r=>Number(r.end)>Number(r.start)).map(r=>({id:String(r.id),start:Math.max(0,Number(r.start)||0),end:Math.max(0,Number(r.end)||0),name:String(r.name||"Region").slice(0,80)})):[];activeLoopRegionId=null;activeProjectId=id;
  try{localStorage.setItem("sas-active-project",id);}catch(error){}
  const restored=[];
  for(const saved of (project.files||[])){
@@ -1057,7 +1091,7 @@ async function openProject(id){
  const savedTracks=project.tracks?.length?project.tracks:restored.map(item=>({id:item.id,itemId:item.id}));
  savedTracks.forEach(saved=>{const item=restored.find(f=>f.id===(saved.itemId||saved.id));if(item)addTrack(item,saved);});
  history=[];historyIndex=-1;pushHistory();
- renderFiles();renderTracks();if(restored.length)loadFile(restored[0]);
+ renderFiles();renderTracks();renderTimelineMarkers();renderTimelineRegions();if(restored.length)loadFile(restored[0]);
  projectLoading=false;renderProjects();renderLibraryFiles();navigate("editor");
 }
 function renderLibraryFiles(){
