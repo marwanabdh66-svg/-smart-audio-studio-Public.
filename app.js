@@ -901,3 +901,34 @@ function stopMixerMonitor(){if(mixerTimer){clearInterval(mixerTimer);mixerTimer=
 $("#refreshMixerBtn")?.addEventListener("click",renderMixerChannels);
 $("#masterGain")?.addEventListener("input",e=>{const value=Number(e.target.value);if(masterGainNode)masterGainNode.gain.setTargetAtTime(masterMuted?0:value,masterGainNode.context.currentTime,.02);$("#masterGainValue").textContent=Math.round(value*100)+"%";});
 $("#masterMuteBtn")?.addEventListener("click",()=>{masterMuted=!masterMuted;if(masterGainNode)masterGainNode.gain.setTargetAtTime(masterMuted?0:Number($("#masterGain").value),masterGainNode.context.currentTime,.02);$("#masterMuteBtn").textContent=masterMuted?words[lang].masterReset:words[lang].masterMute;});
+
+/* Phase 12 runtime compatibility check: API availability only */
+
+function renderDiagnostics(){
+ const host=document.getElementById("diagnosticsList");if(!host)return;
+ const ar=document.documentElement.lang==="ar";
+ const secure=window.isSecureContext||location.hostname==="localhost"||location.hostname==="127.0.0.1";
+ const yes=ar?"مدعوم في المتصفح":"Browser API available";
+ const no=ar?"غير متاح":"Unavailable";
+ const https=ar?"يتطلب HTTPS":"Requires HTTPS";
+ const rows=[
+  [ar?"التخزين المحلي IndexedDB":"Local storage (IndexedDB)",!!window.indexedDB],
+  [ar?"محرك Web Audio":"Web Audio engine",!!(window.AudioContext||window.webkitAudioContext)],
+  [ar?"تسجيل الصوت MediaRecorder":"Audio recording (MediaRecorder)",!!window.MediaRecorder],
+  [ar?"واجهة الميكروفون":"Microphone API",!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia),secure],
+  [ar?"التعرف على الكلام":"Speech recognition",!!(window.SpeechRecognition||window.webkitSpeechRecognition)],
+  [ar?"تحويل النص إلى كلام":"Text to speech",!!(window.speechSynthesis&&window.SpeechSynthesisUtterance)],
+  [ar?"خدمة PWA والعمل دون اتصال":"PWA service worker",!!(navigator.serviceWorker&&secure),secure]
+ ];
+ host.innerHTML="";
+ rows.forEach(([label,ok,needsSecure])=>{
+  const row=document.createElement("div");row.className="diagnostic-item";
+  const name=document.createElement("span");name.textContent=label;
+  const status=document.createElement("b");status.className=ok?"diagnostic-ok":"diagnostic-no";
+  status.textContent=ok?yes:(needsSecure&&!secure?https:no);
+  row.append(name,status);host.append(row);
+ });
+}
+document.getElementById("refreshDiagnosticsBtn")?.addEventListener("click",renderDiagnostics);
+window.addEventListener("online",renderDiagnostics);window.addEventListener("offline",renderDiagnostics);
+renderDiagnostics();
