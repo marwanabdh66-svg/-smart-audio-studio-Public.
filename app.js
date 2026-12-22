@@ -352,7 +352,7 @@ $("#waveArea").addEventListener("dragleave",()=>$("#waveArea").style.borderColor
 $("#waveArea").addEventListener("drop",e=>{e.preventDefault();$("#waveArea").style.borderColor="";[...e.dataTransfer.files].forEach(addFile);});
 window.addEventListener("resize",()=>{if(currentFile&&!$("#waveCanvas").hidden)drawWave();});
 const heroWave=$("#heroWave");for(let i=0;i<76;i++){const bar=document.createElement("i");bar.style.height=(8+Math.abs(Math.sin(i*.33)*Math.cos(i*.11))*58)+"px";heroWave.append(bar);}
-if(!window.Capacitor?.isNativePlatform?.()&&"serviceWorker"in navigator&&location.protocol.startsWith("http"))window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js",{scope:"./"}).catch(error=>console.warn("PWA service worker unavailable",error)));
+if(!(window.Capacitor?.isNativePlatform?.()||(location.hostname==="localhost"&&location.protocol==="https:"))&&"serviceWorker"in navigator&&location.protocol.startsWith("http"))window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js",{scope:"./"}).catch(error=>console.warn("PWA service worker unavailable",error)));
 
 // Phase 2 — IndexedDB project workspace and persistent audio library.
 let studioDB=null, activeProjectId=null, projectLoading=false, creatingProjectPromise=null;
@@ -920,7 +920,7 @@ function renderDiagnostics(){
   [ar?"واجهة الميكروفون":"Microphone API",!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia),secure],
   [ar?"التعرف على الكلام":"Speech recognition",!!(window.SpeechRecognition||window.webkitSpeechRecognition)],
   [ar?"تحويل النص إلى كلام":"Text to speech",!!(window.speechSynthesis&&window.SpeechSynthesisUtterance)],
-  [ar?"خدمة PWA والعمل دون اتصال":"PWA service worker",!!(navigator.serviceWorker&&secure),secure]
+  [ar?"خدمة PWA والعمل دون اتصال":"PWA service worker",!!(navigator.serviceWorker&&secure&&!window.Capacitor?.isNativePlatform?.()&&!(location.hostname==="localhost"&&location.protocol==="https:")),secure]
  ];
  host.innerHTML="";
  rows.forEach(([label,ok,needsSecure])=>{
