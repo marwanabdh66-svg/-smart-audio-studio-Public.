@@ -1,6 +1,6 @@
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const player=$("#audioPlayer"), files=[];
-let currentFile=null, objectUrl=null, lang="ar";
+let currentFile=null, objectUrl=null, lang="ar", musicEngineReady=false;
 const tracks=[];let sharedTrackAudioContext=null,multiTime=0,multiPlaying=false,multiFrame=0,lastMultiTick=0;
 let timelineZoom=8,snapEnabled=true,history=[],historyIndex=-1,historyTimer=0,restoringHistory=false,clipClipboard=null;
 const words={
@@ -11,7 +11,7 @@ function navigate(view){$$(".view").forEach(v=>v.classList.toggle("active",v.id=
 $$("[data-view]").forEach(b=>b.addEventListener("click",()=>navigate(b.dataset.view)));
 $$("[data-go]").forEach(b=>b.addEventListener("click",()=>navigate(b.dataset.go)));
 $("#menuBtn").addEventListener("click",()=>$("#mainNav").classList.toggle("open"));
-function setLanguage(next){lang=next;try{localStorage.setItem("sas-language",next);}catch(error){}document.documentElement.lang=next;document.documentElement.dir=next==="ar"?"rtl":"ltr";$$("[data-i18n]").forEach(el=>{const value=words[next][el.dataset.i18n];if(value)el.innerHTML=value;});$("#langBtn").textContent=next==="ar"?"EN":"ع";$("#chooseFile").textContent=words[next].browseFiles;if(typeof updateConnection==="function")updateConnection();if(tracks.length)renderTracks();if(typeof renderMusicGrids==="function"){renderMusicGrids();renderVirtualKeys();}}
+function setLanguage(next){lang=next;try{localStorage.setItem("sas-language",next);}catch(error){}document.documentElement.lang=next;document.documentElement.dir=next==="ar"?"rtl":"ltr";$$("[data-i18n]").forEach(el=>{const value=words[next][el.dataset.i18n];if(value)el.innerHTML=value;});$("#langBtn").textContent=next==="ar"?"EN":"ع";$("#chooseFile").textContent=words[next].browseFiles;if(typeof updateConnection==="function")updateConnection();if(tracks.length)renderTracks();if(musicEngineReady){renderMusicGrids();renderVirtualKeys();}}
 $("#langBtn").addEventListener("click",()=>setLanguage(lang==="ar"?"en":"ar"));
 $("#themeBtn").addEventListener("click",()=>{document.body.classList.toggle("light");try{localStorage.setItem("sas-theme",document.body.classList.contains("light")?"light":"dark");}catch(error){}});
 try{const savedLanguage=localStorage.getItem("sas-language");if(savedLanguage==="en")setLanguage("en");const savedTheme=localStorage.getItem("sas-theme");if(savedTheme==="light")document.body.classList.add("light");}catch(error){}
@@ -289,7 +289,7 @@ $("#swingInput")?.addEventListener("input",e=>{musicState.swing=Number(e.target.
 $("#metronomeToggle")?.addEventListener("change",e=>{musicState.metronome=e.target.checked;saveMusicState();});
 $("#clearPatternBtn")?.addEventListener("click",()=>{musicState.drums=Array.from({length:4},()=>Array(16).fill(0));musicState.notes=Array.from({length:8},()=>Array(16).fill(0));renderMusicGrids();saveMusicState();});
 $("#exportMidiBtn")?.addEventListener("click",exportMusicMidi);
-loadMusicState();renderMusicGrids();renderVirtualKeys();stopMusic();
+loadMusicState();renderMusicGrids();renderVirtualKeys();musicEngineReady=true;stopMusic();
 $("#addTrackBtn").addEventListener("click",()=>$("#audioInput").click());
 $("#multiPlayBtn").addEventListener("click",()=>multiPlaying?stopMulti():startMulti());
 $("#multiSeek")?.addEventListener("input",e=>{multiTime=Number(e.target.value)/1000*maxTimeline();$("#multiClock").textContent=formatTime(multiTime);if($("#multiClockTop"))$("#multiClockTop").textContent=formatTime(multiTime);tracks.forEach(t=>{if(!t.audio.paused)t.audio.pause();});if(multiPlaying){cancelAnimationFrame(multiFrame);lastMultiTick=0;multiFrame=requestAnimationFrame(syncMulti);}});
