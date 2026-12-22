@@ -631,3 +631,10 @@ body.light .pitch-track-canvas{background:#f5f4f9}
 .quality-readout>div{display:grid;gap:5px;padding:10px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.025)}
 .quality-readout small{font-size:10px;color:var(--muted)}.quality-readout b{font-size:14px;color:var(--gold);overflow-wrap:anywhere}
 @media(max-width:720px){.audio-quality-panel{padding:16px}.quality-readout{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Phase 31 — group bus EQ, compression and shared AUX reverb sends */
+.group-fx-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%;padding:10px 2px 2px;border-top:1px solid var(--line)}
+.group-fx-control{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;color:var(--muted);font-size:10px}
+.group-fx-control input{width:100%;min-width:60px;accent-color:var(--gold)}
+.group-fx-control small{min-width:38px;text-align:end;color:var(--gold);font-variant-numeric:tabular-nums}
+@media(max-width:640px){.group-fx-controls{grid-template-columns:1fr;gap:8px}.group-fx-control{grid-template-columns:82px 1fr 42px}}
