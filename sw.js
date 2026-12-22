@@ -1,4 +1,4 @@
-const CACHE_NAME="smart-audio-studio-v32";
+const CACHE_NAME="smart-audio-studio-v33";
 const APP_SHELL=["./","./index.html","./styles.css","./app.js","./manifest.json","./icon.svg"];
 
 self.addEventListener("install",event=>{
