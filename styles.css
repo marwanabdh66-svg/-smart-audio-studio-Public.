@@ -186,3 +186,8 @@ body.light .project-card{background:linear-gradient(145deg,#fff,#f7f8fb)}
 .multi-seek-row input{flex:1;min-width:0}
 #multiClockTop{font-variant-numeric:tabular-nums;color:var(--gold2);min-width:42px;text-align:end}
 .timeline-ruler{cursor:crosshair}
+
+/* Waveform thumbnails inside timeline clips */
+.audio-clip{display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:1px;padding:5px 8px}
+.clip-waveform{display:block;max-width:100%;opacity:.9;pointer-events:none}
+.clip-label{font-size:8px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none}
